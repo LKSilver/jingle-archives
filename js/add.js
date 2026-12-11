@@ -17,6 +17,7 @@
   let repo = store.get('ja-gh-repo') || 'LKSilver/jingle-archives';
   let branch = store.get('ja-gh-branch') || 'main';
   let gClient = store.get('ja-g-client') || ((window.JINGLE || {}).googleClientId || '');
+  let gHelper = store.get('ja-g-helper') || ((window.JINGLE || {}).googleHelperUrl || '');
   let gToken = null, gTokenExp = 0;
 
   // Current content (so the year and section lists match the site)
@@ -179,11 +180,9 @@
     if (it.google) {
       const g = it.google;
       if (it.kind === 'video') {
-        const r = await gfetch(g.baseUrl + '=dv');
-        return { blob: await r.blob(), ext: 'mp4' };
+        return { blob: await gdownload(g.baseUrl + '=dv'), ext: 'mp4' };
       }
-      const r = await gfetch(g.baseUrl + `=w${MAX_EDGE}-h${MAX_EDGE}`);
-      const blob = await r.blob();
+      const blob = await gdownload(g.baseUrl + `=w${MAX_EDGE}-h${MAX_EDGE}`);
       return /gif/.test(blob.type) ? { blob, ext: 'gif' } : shrinkImage(blob);
     }
     if (it.kind === 'video') return { blob: it.file, ext: videoExt(it.file.type, it.name) };
@@ -312,8 +311,33 @@
   const gHasToken = () => gToken && Date.now() < gTokenExp - 60000;
   function gfetch(url, opts = {}) {
     return fetch(url, Object.assign({}, opts, { headers: Object.assign({ Authorization: 'Bearer ' + gToken }, opts.headers || {}) }))
-      .catch(() => { throw new Error('Google Photos wouldn’t let this page download the file directly. Instead, save the photos to your device from Google Photos and use “Choose from this device”.'); })
+      .catch(() => { throw new Error('Couldn’t reach Google Photos. Check your connection and try again.'); })
       .then(r => { if (!r.ok) throw new Error(`Google Photos said: ${r.status}. Try picking again.`); return r; });
+  }
+  // Google lets this page pick photos, but its photo servers don't allow a
+  // website to download them directly in the browser (no CORS headers). So
+  // the actual download goes through Lara's own Google Apps Script helper.
+  const NEED_HELPER = 'Google Photos doesn’t let websites download picked photos straight into the browser. ' +
+    'Set up the free download helper (step 7 of “Google Photos setup” at the bottom of this page, about 3 minutes), then pick again.';
+  async function gdownload(url) {
+    if (!gHelper) {
+      let r;
+      try { r = await fetch(url, { headers: { Authorization: 'Bearer ' + gToken } }); }
+      catch (e) { const err = new Error(NEED_HELPER); err.needHelper = true; throw err; }
+      if (!r.ok) throw new Error(`Google Photos said: ${r.status}. Try picking again.`);
+      return r.blob();
+    }
+    let j;
+    try {
+      const r = await fetch(gHelper + (gHelper.includes('?') ? '&' : '?') + 'url=' + encodeURIComponent(url) + '&token=' + encodeURIComponent(gToken));
+      j = await r.json();
+    } catch (e) {
+      throw new Error('The download helper didn’t answer. Check its address (it should end in /exec) and that it’s deployed with access for “Anyone”.');
+    }
+    if (j.error) throw new Error('Download helper: ' + j.error);
+    const bin = atob(j.data), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return new Blob([u8], { type: j.type || 'application/octet-stream' });
   }
   function updateGoogleBtn() {
     const label = $('#googleLabel'), hint = $('#googleHint');
@@ -397,14 +421,33 @@
     // thumbnails (a small download), which also checks that downloading works
     for (const it of added) {
       try {
-        const r = await gfetch(it.google.baseUrl + '=w400-h400-c');
-        it.preview = URL.createObjectURL(await r.blob());
-      } catch (e) { $('#googleHint').innerHTML = `<span class="err">${esc(e.message)}</span>`; break; }
+        it.preview = URL.createObjectURL(await gdownload(it.google.baseUrl + '=w400-h400-c'));
+      } catch (e) {
+        $('#googleHint').innerHTML = `<span class="err">${esc(e.message)}</span>`;
+        if (e.needHelper) { $('#gSetup').open = true; }
+        renderGrid();
+        return;
+      }
     }
     renderGrid();
     if (added.length) $('#googleHint').innerHTML = `<span class="ok">✓ ${added.length} picked from Google Photos.</span>`;
   }
   $('#gClient').value = gClient;
+  $('#gHelper').value = gHelper;
+  $('#saveHelper').addEventListener('click', () => {
+    const v = $('#gHelper').value.trim();
+    if (v && !/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(v)) {
+      $('#helperMsg').innerHTML = '<span class="err">That doesn’t look like a web app address. It should start with https://script.google.com/macros/s/ and end with /exec.</span>';
+      return;
+    }
+    gHelper = v; store.set('ja-g-helper', v);
+    $('#helperMsg').innerHTML = v ? '<span class="ok">Saved. Pick from Google Photos again.</span>' : 'Cleared.';
+  });
+  $('#copyHelper').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('#helperCode').textContent); $('#copyHelper').textContent = 'Copied ✓'; }
+    catch (e) { const r = document.createRange(); r.selectNodeContents($('#helperCode')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); $('#copyHelper').textContent = 'Selected: copy it'; }
+    setTimeout(() => { $('#copyHelper').textContent = 'Copy the code'; }, 2500);
+  });
   $('#saveG').addEventListener('click', () => {
     gClient = $('#gClient').value.trim();
     store.set('ja-g-client', gClient);
