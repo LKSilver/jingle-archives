@@ -16,9 +16,8 @@
   let token = store.get('ja-gh-token');
   let repo = store.get('ja-gh-repo') || 'LKSilver/jingle-archives';
   let branch = store.get('ja-gh-branch') || 'main';
-  let gClient = store.get('ja-g-client') || ((window.JINGLE || {}).googleClientId || '');
-  let gHelper = store.get('ja-g-helper') || ((window.JINGLE || {}).googleHelperUrl || '');
-  let gToken = null, gTokenExp = 0;
+  // Google Photos was removed; forget any settings it saved in this browser.
+  store.set('ja-g-client', ''); store.set('ja-g-helper', '');
 
   // Current content (so the year and section lists match the site)
   const C = window.jingleMerge ? window.jingleMerge(JSON.parse(JSON.stringify(window.JINGLE || {})), window.JINGLE_ADDED || []) : (window.JINGLE || {});
@@ -80,7 +79,7 @@
   $('#disconnect').addEventListener('click', () => { token = ''; store.set('ja-gh-token', ''); showConnection(); $('#token').focus(); });
 
   /* -------------------------------------------------------- chosen items */
-  // item: { kind: 'image'|'video', name, file?, google?, preview, caption, status }
+  // item: { kind: 'image'|'video', name, file, preview, caption, status }
   const items = [];
   const grid = $('#grid');
   function renderGrid() {
@@ -94,7 +93,7 @@
         <div class="st"></div>`;
       const pic = d.querySelector('.pic');
       if (it.preview) {
-        if (it.kind === 'video' && !it.google) {
+        if (it.kind === 'video') {
           const v = document.createElement('video');
           v.muted = true; v.playsInline = true; v.preload = 'metadata'; v.src = it.preview + '#t=0.1';
           v.onerror = () => { pic.innerHTML = `<div class="noprev">${esc(it.name)}</div>`; };
@@ -107,7 +106,7 @@
       } else pic.innerHTML = `<div class="noprev">${esc(it.name)}</div>`;
       if (it.kind === 'video') pic.insertAdjacentHTML('beforeend', '<span class="tag">Video</span>');
       d.querySelector('.x').addEventListener('click', () => {
-        if (it.preview && !it.google) URL.revokeObjectURL(it.preview);
+        if (it.preview) URL.revokeObjectURL(it.preview);
         items.splice(i, 1); renderGrid();
       });
       d.querySelector('input').addEventListener('input', e => { it.caption = e.target.value; });
@@ -177,14 +176,6 @@
     return /webm/.test(type) ? 'webm' : /quicktime/.test(type) ? 'mov' : 'mp4';
   };
   async function prepare(it) {
-    if (it.google) {
-      const g = it.google;
-      if (it.kind === 'video') {
-        return { blob: await gdownload(g.baseUrl + '=dv'), ext: 'mp4' };
-      }
-      const blob = await gdownload(g.baseUrl + `=w${MAX_EDGE}-h${MAX_EDGE}`);
-      return /gif/.test(blob.type) ? { blob, ext: 'gif' } : shrinkImage(blob);
-    }
     if (it.kind === 'video') return { blob: it.file, ext: videoExt(it.file.type, it.name) };
     return shrinkImage(it.file);
   }
@@ -293,174 +284,8 @@
     r.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
-  /* -------------------------------------------------------- Google Photos */
-  // Uses Google's Photos Picker: you choose items in Google Photos itself,
-  // then this page downloads the ones you picked.
-  const GSCOPE = 'https://www.googleapis.com/auth/photospicker.mediaitems.readonly';
-  let gisReady = null;
-  function loadGis() {
-    if (gisReady) return gisReady;
-    gisReady = new Promise((res, rej) => {
-      const s = document.createElement('script');
-      s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
-      s.onload = () => res(); s.onerror = () => { gisReady = null; rej(new Error('Couldn’t reach Google. Check your connection.')); };
-      document.head.appendChild(s);
-    });
-    return gisReady;
-  }
-  const gHasToken = () => gToken && Date.now() < gTokenExp - 60000;
-  function gfetch(url, opts = {}) {
-    return fetch(url, Object.assign({}, opts, { headers: Object.assign({ Authorization: 'Bearer ' + gToken }, opts.headers || {}) }))
-      .catch(() => { throw new Error('Couldn’t reach Google Photos. Check your connection and try again.'); })
-      .then(r => { if (!r.ok) throw new Error(`Google Photos said: ${r.status}. Try picking again.`); return r; });
-  }
-  // Google lets this page pick photos, but its photo servers don't allow a
-  // website to download them directly in the browser (no CORS headers). So
-  // the actual download goes through Lara's own Google Apps Script helper.
-  const NEED_HELPER = 'Google Photos doesn’t let websites download picked photos straight into the browser. ' +
-    'Set up the free download helper (step 7 of “Google Photos setup” at the bottom of this page, about 3 minutes), then pick again.';
-  async function gdownload(url) {
-    if (!gHelper) {
-      let r;
-      try { r = await fetch(url, { headers: { Authorization: 'Bearer ' + gToken } }); }
-      catch (e) { const err = new Error(NEED_HELPER); err.needHelper = true; throw err; }
-      if (!r.ok) throw new Error(`Google Photos said: ${r.status}. Try picking again.`);
-      return r.blob();
-    }
-    let j;
-    try {
-      const r = await fetch(gHelper + (gHelper.includes('?') ? '&' : '?') + 'url=' + encodeURIComponent(url) + '&token=' + encodeURIComponent(gToken));
-      j = await r.json();
-    } catch (e) {
-      throw new Error('The download helper didn’t answer. Check its address (it should end in /exec) and that it’s deployed with access for “Anyone”.');
-    }
-    if (j.error) throw new Error('Download helper: ' + j.error);
-    const bin = atob(j.data), u8 = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-    return new Blob([u8], { type: j.type || 'application/octet-stream' });
-  }
-  function updateGoogleBtn() {
-    const label = $('#googleLabel'), hint = $('#googleHint');
-    $('#originCode').textContent = location.origin;
-    if (!gClient) {
-      label.textContent = 'Pick from Google Photos';
-      hint.innerHTML = 'Google Photos needs a one-time setup (see the bottom of this page). Until then: in the Google Photos app, select photos → Share → <b>Save to device</b> (or Download on a computer), then use “Choose from this device”.';
-    } else if (!gHasToken()) {
-      label.textContent = 'Connect Google Photos';
-      hint.textContent = 'First tap connects your Google account; the next tap opens Google Photos so you can pick.';
-    } else {
-      label.textContent = 'Pick from Google Photos';
-      hint.textContent = 'Google Photos opens in a new tab. Pick your photos and videos, tap Done, then come back to this tab.';
-    }
-  }
-  $('#googleBtn').addEventListener('click', async () => {
-    if (!gClient) { $('#gSetup').open = true; $('#gClient').focus(); $('#gSetup').scrollIntoView({ behavior: 'smooth' }); return; }
-    if (!gHasToken()) {
-      try {
-        if (!window.google || !google.accounts) { await loadGis(); }
-        google.accounts.oauth2.initTokenClient({
-          client_id: gClient, scope: GSCOPE,
-          callback: r => {
-            if (r.error) { $('#googleHint').innerHTML = `<span class="err">Google said: ${esc(r.error)}</span>`; return; }
-            gToken = r.access_token; gTokenExp = Date.now() + (+r.expires_in || 3600) * 1000; updateGoogleBtn();
-          },
-          error_callback: e => { $('#googleHint').innerHTML = `<span class="err">${esc(e.message || 'Google sign-in was closed.')}</span>`; }
-        }).requestAccessToken();
-      } catch (e) { $('#googleHint').innerHTML = `<span class="err">${esc(e.message)}</span>`; }
-      return;
-    }
-    // open the tab now (inside the tap) so it isn't blocked, then point it at Google Photos
-    const win = window.open('', '_blank');
-    try {
-      $('#googleHint').textContent = 'Opening Google Photos…';
-      const r = await gfetch('https://photospicker.googleapis.com/v1/sessions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-      const session = await r.json();
-      const uri = session.pickerUri + (/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? '' : '/autoclose');
-      if (win) win.location = uri; else { $('#googleHint').innerHTML = `<a href="${esc(uri)}" target="_blank" rel="noopener">Tap here to open Google Photos</a>, pick, then come back.`; }
-      $('#googleHint').textContent = 'Waiting for you to finish picking in Google Photos…';
-      const items0 = await waitForPicks(session);
-      addGoogleItems(items0);
-    } catch (e) {
-      if (win && !win.closed) try { win.close(); } catch (x) { /* ignore */ }
-      $('#googleHint').innerHTML = `<span class="err">${esc(e.message)}</span>`;
-    }
-  });
-  const dur = s => (parseFloat(s) || 3) * 1000;
-  async function waitForPicks(session) {
-    const interval = Math.max(2000, dur(session.pollingConfig && session.pollingConfig.pollInterval));
-    const deadline = Date.now() + Math.max(60000, dur(session.pollingConfig && session.pollingConfig.timeoutIn) || 600000);
-    while (Date.now() < deadline) {
-      await new Promise(r => setTimeout(r, interval));
-      const s = await (await gfetch(`https://photospicker.googleapis.com/v1/sessions/${session.id}`)).json();
-      if (s.mediaItemsSet) {
-        const out = []; let pageToken = '';
-        do {
-          const u = `https://photospicker.googleapis.com/v1/mediaItems?sessionId=${encodeURIComponent(session.id)}&pageSize=100${pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : ''}`;
-          const page = await (await gfetch(u)).json();
-          (page.mediaItems || []).forEach(m => out.push(m));
-          pageToken = page.nextPageToken || '';
-        } while (pageToken);
-        return out;
-      }
-    }
-    throw new Error('Google Photos timed out. Tap “Pick from Google Photos” to try again.');
-  }
-  async function addGoogleItems(list) {
-    const added = [];
-    for (const m of list) {
-      const f = m.mediaFile || {};
-      const video = m.type === 'VIDEO' || /^video\//.test(f.mimeType || '');
-      if (video && f.mediaFileMetadata && f.mediaFileMetadata.videoMetadata && f.mediaFileMetadata.videoMetadata.processingStatus && f.mediaFileMetadata.videoMetadata.processingStatus !== 'READY') {
-        $('#googleHint').innerHTML = `<span class="err">“${esc(f.filename || 'A video')}” is still being processed by Google Photos. Try it again in a few minutes.</span>`;
-        continue;
-      }
-      const it = { kind: video ? 'video' : 'image', name: f.filename || (video ? 'Video' : 'Photo'), google: { baseUrl: f.baseUrl, mimeType: f.mimeType }, preview: '', caption: '' };
-      items.push(it); added.push(it);
-    }
-    renderGrid();
-    // thumbnails (a small download), which also checks that downloading works
-    for (const it of added) {
-      try {
-        it.preview = URL.createObjectURL(await gdownload(it.google.baseUrl + '=w400-h400-c'));
-      } catch (e) {
-        $('#googleHint').innerHTML = `<span class="err">${esc(e.message)}</span>`;
-        if (e.needHelper) { $('#gSetup').open = true; }
-        renderGrid();
-        return;
-      }
-    }
-    renderGrid();
-    if (added.length) $('#googleHint').innerHTML = `<span class="ok">✓ ${added.length} picked from Google Photos.</span>`;
-  }
-  $('#gClient').value = gClient;
-  $('#gHelper').value = gHelper;
-  $('#saveHelper').addEventListener('click', () => {
-    const v = $('#gHelper').value.trim();
-    if (v && !/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(v)) {
-      $('#helperMsg').innerHTML = '<span class="err">That doesn’t look like a web app address. It should start with https://script.google.com/macros/s/ and end with /exec.</span>';
-      return;
-    }
-    gHelper = v; store.set('ja-g-helper', v);
-    $('#helperMsg').innerHTML = v ? '<span class="ok">Saved. Pick from Google Photos again.</span>' : 'Cleared.';
-  });
-  $('#copyHelper').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText($('#helperCode').textContent); $('#copyHelper').textContent = 'Copied ✓'; }
-    catch (e) { const r = document.createRange(); r.selectNodeContents($('#helperCode')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); $('#copyHelper').textContent = 'Selected: copy it'; }
-    setTimeout(() => { $('#copyHelper').textContent = 'Copy the code'; }, 2500);
-  });
-  $('#saveG').addEventListener('click', () => {
-    gClient = $('#gClient').value.trim();
-    store.set('ja-g-client', gClient);
-    gToken = null;
-    $('#gMsg').innerHTML = gClient ? '<span class="ok">Saved.</span>' : 'Cleared.';
-    updateGoogleBtn();
-    if (gClient) loadGis().catch(() => {});
-  });
-  if (gClient) loadGis().catch(() => {});
-
   /* ------------------------------------------------------------------ go */
   fillLists();
   showConnection();
   renderGrid();
-  updateGoogleBtn();
 })();

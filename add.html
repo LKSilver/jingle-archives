@@ -130,17 +130,13 @@
 
       <h2><span class="n">1</span>Choose photos and videos</h2>
       <div class="row">
-        <button class="btn primary" id="googleBtn">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2.5a4.8 4.8 0 0 1 4.8 4.8V12H12A4.8 4.8 0 0 1 12 2.5zM21.5 12a4.8 4.8 0 0 1-4.8 4.8H12V12a4.8 4.8 0 0 1 9.5 0zM12 21.5a4.8 4.8 0 0 1-4.8-4.8V12H12a4.8 4.8 0 0 1 0 9.5zM2.5 12a4.8 4.8 0 0 1 4.8-4.8H12V12a4.8 4.8 0 0 1-9.5 0z" opacity=".9"/></svg>
-          <span id="googleLabel">Pick from Google Photos</span>
-        </button>
-        <label class="btn" for="files">
+        <label class="btn primary" for="files">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
-          Choose from this device
+          Choose photos &amp; videos
         </label>
         <input type="file" id="files" accept="image/*,video/*" multiple hidden>
       </div>
-      <p class="muted" id="googleHint" style="margin-top:10px"></p>
+      <p class="muted" style="margin-top:10px">On a phone this opens your photo library. Photos are resized for the web; videos up to about 95 MB (MP4 plays everywhere).</p>
       <div class="grid" id="grid"></div>
       <p class="muted" id="emptyNote" style="margin-top:12px">Nothing chosen yet.</p>
 
@@ -170,45 +166,6 @@
       <p class="muted" id="progress" style="margin-top:8px"></p>
       <div class="result" id="result" hidden></div>
 
-      <details id="gSetup">
-        <summary>Google Photos setup (one time)</summary>
-        <p style="margin-top:12px">Google asks every website to register before it can open your Google Photos. It’s free and takes about 5 minutes:</p>
-        <ol class="steps">
-          <li>Go to <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud</a> and create a project called <code>Jingle Archives</code>.</li>
-          <li>Open <a href="https://console.cloud.google.com/apis/library/photospicker.googleapis.com" target="_blank" rel="noopener">Google Photos Picker API</a> and click <b>Enable</b>.</li>
-          <li>Open <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">Google Auth Platform</a> → <b>Get started</b>. App name: <code>The Jingle Archives</code>, your email, Audience: <b>External</b>.</li>
-          <li>In <b>Audience</b>, under Test users, add your own Google email.</li>
-          <li>In <b>Clients</b> → <b>Create client</b> → <b>Web application</b>. Under Authorized JavaScript origins add <code id="originCode"></code>, then <b>Create</b>.</li>
-          <li>Copy the <b>Client ID</b> (ends in <code>.apps.googleusercontent.com</code>) and paste it here:</li>
-        </ol>
-        <label class="field"><span>Google Client ID</span><input type="text" id="gClient" autocomplete="off" placeholder="1234…apps.googleusercontent.com"></label>
-        <div class="row"><button class="btn" id="saveG">Save</button><span id="gMsg" class="muted"></span></div>
-        <p class="muted" style="margin-top:10px">When Google says the app “hasn’t been verified”, choose <b>Continue</b>. That’s expected for a private family site.</p>
-
-        <h3 style="margin:24px 0 6px;font:700 18px 'Playfair Display',Georgia,serif;color:var(--red-ink)">7. The download helper</h3>
-        <p>Google lets this page <i>pick</i> photos, but won’t let a website download them straight into the browser. This small helper runs in your own Google account and does the download for it.</p>
-        <ol class="steps">
-          <li>Open <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">Google Apps Script</a> (it makes a new project). Name it <code>Jingle Archives helper</code>.</li>
-          <li>Delete what’s in the editor and paste this code (<button class="btn" id="copyHelper" type="button" style="min-height:32px;padding:2px 12px;font-size:13px">Copy the code</button>), then press <b>Save</b> (the disk icon):
-<pre id="helperCode" style="white-space:pre-wrap;font-size:12.5px;background:#fffaf0;border:1px solid #e0cfa8;border-radius:6px;padding:10px;overflow-x:auto">function doGet(e) {
-  var url = String(e.parameter.url || ''), token = String(e.parameter.token || '');
-  if (!/^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//.test(url)) return out({ error: 'Only Google Photos addresses are allowed.' });
-  var r = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true });
-  if (r.getResponseCode() !== 200) return out({ error: 'Google Photos said ' + r.getResponseCode() });
-  var b = r.getBlob();
-  return out({ type: b.getContentType(), data: Utilities.base64Encode(b.getBytes()) });
-}
-function out(o) {
-  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
-}</pre></li>
-          <li>Click <b>Deploy</b> → <b>New deployment</b> → the gear icon → <b>Web app</b>. Set <b>Execute as</b>: Me, and <b>Who has access</b>: Anyone. Click <b>Deploy</b>.</li>
-          <li>Google asks you to allow access: choose your account → <b>Advanced</b> → <b>Go to Jingle Archives helper</b> → <b>Allow</b>.</li>
-          <li>Copy the <b>Web app URL</b> (it ends in <code>/exec</code>) and paste it here:</li>
-        </ol>
-        <label class="field"><span>Download helper URL</span><input type="text" id="gHelper" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></label>
-        <div class="row"><button class="btn" id="saveHelper" type="button">Save</button><span id="helperMsg" class="muted"></span></div>
-        <p class="muted" style="margin-top:10px">The helper only downloads from Google Photos, and only with the sign-in this page gets from you. Videos up to about 35 MB work through it; for bigger ones, save them to your device and use “Choose from this device”.</p>
-      </details>
     </div>
   </main>
 
