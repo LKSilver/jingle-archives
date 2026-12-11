@@ -1,0 +1,1 @@
+Put the main homepage photo here and name it main.jpg (or change the name in content.js).

@@ -1,0 +1,1 @@
+Put gallery photos here (a folder per year works well), then list them under gallery in content.js.

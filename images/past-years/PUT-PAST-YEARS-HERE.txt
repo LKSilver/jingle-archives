@@ -1,0 +1,1 @@
+Make one folder per year (e.g. 2025, 2024) with that year's slides, then list them under pastYears in content.js.

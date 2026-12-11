@@ -1,0 +1,1 @@
+Put your song files here (.mp3 works best everywhere), then list them under songs in content.js.

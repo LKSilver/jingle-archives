@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>The Jingle Archives</title>
+  <meta name="claude:search" content="A family Christmas website styled like an old red storybook, with a forest-green header and a gold ribbon. Visitors open a table of contents with page-turn transitions to reach a home photo page, a self-paced slideshow presentation with past years, a photo gallery with a swipeable viewer, and a songbook music player. Hanging Christmas ornaments swing on elastic strings when tapped.">
+  <meta name="theme-color" content="#173a26">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <a class="logo" href="#home">
+      <span class="dash" aria-hidden="true"></span>
+      <span>The Jingle Archives</span>
+      <span class="dash" aria-hidden="true"></span>
+    </a>
+    <button class="book-btn" id="bookBtn" aria-label="Open the table of contents" aria-haspopup="dialog">
+      <span class="book-btn-label">Contents</span>
+      <svg class="book-icon" viewBox="0 0 40 48" width="30" height="36" aria-hidden="true">
+        <rect x="8" y="4" width="29" height="41" rx="2.5" fill="#f4ead3"/>
+        <path d="M10 41.5h26M10 39h26" stroke="#d9c79f" stroke-width="1"/>
+        <rect x="4" y="2" width="30" height="42" rx="3" fill="#b3232c"/>
+        <rect x="4" y="2" width="6" height="42" rx="2.5" fill="#861820"/>
+        <rect x="14" y="8" width="16" height="30" rx="1.5" fill="none" stroke="#e2c178" stroke-width="1.2"/>
+        <path d="M22 14l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="#e2c178"/>
+        <path d="M17 29h10M18 32h8" stroke="#e2c178" stroke-width="1.2" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <div class="ribbon" aria-hidden="true"><span class="ribbon-tail"></span></div>
+  </header>
+
+  <main id="view" class="view"></main>
+
+  <!-- The red book: table of contents -->
+  <div class="book-overlay" id="bookOverlay" role="dialog" aria-modal="true" aria-label="Table of contents" hidden>
+    <button class="book-close" id="bookClose" aria-label="Close the book">&times;</button>
+    <div class="book" id="book">
+
+      <!-- revealed when a chapter is chosen -->
+      <div class="sheet page-under paper" id="pageUnder"></div>
+
+      <!-- the table of contents page (turns like a page) -->
+      <div class="sheet leaf" id="leaf">
+        <div class="face front paper toc">
+          <div class="toc-orn" aria-hidden="true">❦</div>
+          <h2>Contents</h2>
+          <ol class="toc-list">
+            <li><a href="#home" data-route="home"><span class="num">I.</span><span class="name">Welcome</span><span class="dots"></span><span class="pno">1</span></a></li>
+            <li><a href="#presentation" data-route="presentation"><span class="num">II.</span><span class="name">The Presentation</span><span class="dots"></span><span class="pno">9</span></a></li>
+            <li><a href="#gallery" data-route="gallery"><span class="num">III.</span><span class="name">The Gallery</span><span class="dots"></span><span class="pno">27</span></a></li>
+            <li><a href="#songs" data-route="songs"><span class="num">IV.</span><span class="name">The Songbook</span><span class="dots"></span><span class="pno">54</span></a></li>
+          </ol>
+          <div class="toc-foot">~ The Jingle Archives ~</div>
+        </div>
+        <div class="face back paper leaf-back"><div class="orn-big" aria-hidden="true">✦</div></div>
+      </div>
+
+      <!-- the red cover -->
+      <div class="sheet cover" id="cover">
+        <div class="face front cover-front">
+          <div class="cover-frame">
+            <div class="cover-star" aria-hidden="true">✶</div>
+            <div class="cover-title">The<br>Jingle<br>Archives</div>
+            <div class="cover-rule" aria-hidden="true"></div>
+            <div class="cover-sub">Volume of Christmases</div>
+          </div>
+        </div>
+        <div class="face back paper endpaper">
+          <div class="exlibris">
+            <span>Ex Libris</span>
+            <strong>The Jingle Archives</strong>
+            <em>kept with love, one Christmas at a time</em>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <audio id="audio" preload="metadata"></audio>
+
+  <script src="content.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
