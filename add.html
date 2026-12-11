@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Add photos & videos · The Jingle Archives</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#173a26">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    /* VOICE: warm, simple, a helper page for one person
+       IDEA: a page from the red book, a form you fill in on paper
+       PICTURE: the chosen photos themselves, as a grid of snapshots
+       COLOUR and TYPE: forest green ground, beige page, red ink; Playfair + Inter
+       LAYOUT: one calm column, three numbered steps, big buttons */
+    :root { --forest:#173a26; --forest-3:#0a1d13; --red:#a3212a; --red-ink:#9a1d26; --beige:#f4ead3; --ink:#3a2a1d; --gold:#d6b66c; }
+    * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+    html { background: var(--forest-3); }
+    body { margin: 0; font: 16px/1.5 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--ink);
+      background: radial-gradient(ellipse at 50% 0, #1f4a33, var(--forest-3) 70%) fixed; min-height: 100vh; overflow-x: clip; }
+    button, input, select { font: inherit; }
+    header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      height: 60px; padding: 0 max(18px, env(safe-area-inset-right)) 0 max(18px, env(safe-area-inset-left));
+      background: var(--forest); color: #fff; box-shadow: 0 2px 14px rgba(0,0,0,.35); }
+    header::after { content: ''; position: absolute; left: 0; right: 0; bottom: -3px; height: 6px; background: linear-gradient(180deg,#f6e3a4,#d8ae52 45%,#b4852c); }
+    .logo { font-family: 'Berkshire Swash', 'Playfair Display', serif; font-size: 22px; color: #fff; text-decoration: none; white-space: nowrap; }
+    .back { color: #fff; opacity: .85; font-size: 14px; text-decoration: none; white-space: nowrap; }
+    .back:hover { opacity: 1; text-decoration: underline; }
+    main { max-width: 760px; margin: 28px auto 60px; padding: 0 14px; }
+    .page { background: linear-gradient(180deg,#f7efdc,#efe2c3); border-radius: 10px; box-shadow: 0 20px 50px rgba(0,0,0,.45);
+      padding: clamp(20px, 4vw, 40px); }
+    h1 { margin: 0 0 4px; font: 700 clamp(28px, 5vw, 40px)/1.1 'Playfair Display', Georgia, serif; color: var(--red-ink); text-wrap: balance; }
+    .lede { margin: 0 0 8px; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 20px; color: #6b4a33; }
+    h2 { display: flex; align-items: center; gap: 10px; margin: 30px 0 12px; font: 700 22px/1.2 'Playfair Display', Georgia, serif; color: var(--red-ink); }
+    h2 .n { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 600 15px Inter, sans-serif; color: #fff; background: var(--red); }
+    p { margin: 0 0 10px; }
+    .muted { color: #7a6450; font-size: 14px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 18px; border-radius: 999px;
+      border: 1.5px solid var(--red); background: transparent; color: var(--red-ink); font-weight: 600; cursor: pointer; transition: background .2s, transform .1s; }
+    .btn:hover:not(:disabled) { background: rgba(163,33,42,.08); }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn.primary { background: var(--red); color: #fff; }
+    .btn.primary:hover:not(:disabled) { background: #b92a33; }
+    .btn:disabled { opacity: .45; cursor: default; }
+    .btn svg { width: 18px; height: 18px; }
+    .btn.big { min-height: 54px; font-size: 17px; padding: 12px 26px; width: 100%; }
+    :focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+    label.field { display: block; margin: 10px 0; font-weight: 600; font-size: 14px; }
+    label.field span { display: block; margin-bottom: 5px; }
+    input[type=text], input[type=password], input[type=number], select {
+      width: 100%; min-height: 46px; padding: 10px 12px; font-size: 16px; color: var(--ink);
+      border: 1.5px solid #cdb88f; border-radius: 8px; background: #fffaf0; }
+    input:focus, select:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px rgba(163,33,42,.15); }
+    .card { border: 1.5px solid #d9c69f; border-radius: 10px; padding: 14px 16px; background: rgba(255,255,255,.35); }
+    .status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+    .ok { color: #2f6b45; font-weight: 600; }
+    .err { color: #a3212a; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-top: 14px; }
+    .thumb { position: relative; background: #fffaf0; border-radius: 8px; padding: 6px 6px 8px; box-shadow: 0 3px 10px rgba(60,40,20,.18); }
+    .thumb .pic { position: relative; aspect-ratio: 1; border-radius: 5px; overflow: hidden; background: #e7d9b8; display: grid; place-items: center; }
+    .thumb img, .thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb .noprev { font-size: 12px; color: #7a6450; padding: 8px; text-align: center; word-break: break-word; }
+    .thumb .tag { position: absolute; left: 6px; bottom: 6px; font-size: 11px; font-weight: 600; color: #fff; background: rgba(0,0,0,.6); padding: 2px 7px; border-radius: 999px; }
+    .thumb .x { position: absolute; top: -8px; right: -8px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--red); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+    .thumb input { margin-top: 6px; min-height: 36px; padding: 6px 8px; font-size: 14px; }
+    .thumb .st { font-size: 12px; margin-top: 4px; min-height: 16px; }
+    .choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .choice { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 14px; border: 1.5px solid #d9c69f; border-radius: 10px; cursor: pointer; background: rgba(255,255,255,.35); }
+    .choice input { position: absolute; opacity: 0; pointer-events: none; }
+    .choice b { font-family: 'Playfair Display', Georgia, serif; font-size: 18px; color: var(--red-ink); }
+    .choice small { color: #7a6450; font-size: 13px; }
+    .choice:has(input:checked) { border-color: var(--red); background: #fff6e6; box-shadow: 0 0 0 3px rgba(163,33,42,.15); }
+    .choice:has(input:focus-visible) { outline: 2px solid var(--red); outline-offset: 2px; }
+    .opts { margin-top: 12px; }
+    .check { display: flex; gap: 10px; align-items: center; margin-top: 10px; font-size: 15px; }
+    .check input { width: 20px; height: 20px; accent-color: var(--red); }
+    .bar { height: 8px; border-radius: 8px; background: #e3d3ae; overflow: hidden; margin-top: 12px; }
+    .bar i { display: block; height: 100%; width: 0; background: var(--red); transition: width .3s; }
+    .result { margin-top: 14px; padding: 14px 16px; border-radius: 10px; background: #e7f2ea; border: 1.5px solid #9cc7a9; }
+    .result.bad { background: #fbe9e9; border-color: #e1a2a2; }
+    details { margin-top: 30px; border-top: 1px dashed #cdb88f; padding-top: 16px; }
+    summary { cursor: pointer; font-weight: 600; color: var(--red-ink); }
+    ol.steps { padding-left: 22px; margin: 10px 0; }
+    ol.steps li { margin-bottom: 8px; }
+    code { background: #fffaf0; border: 1px solid #e0cfa8; border-radius: 4px; padding: 1px 5px; font-size: 14px; overflow-wrap: anywhere; }
+    a { color: var(--red-ink); }
+    [hidden] { display: none !important; }
+    @media (max-width: 600px) {
+      .choices { grid-template-columns: minmax(0, 1fr); }
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .back span { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="logo" href="./">The Jingle Archives</a>
+    <a class="back" href="./">← <span>Back to the </span>site</a>
+  </header>
+
+  <main>
+    <div class="page">
+      <h1>Add photos &amp; videos</h1>
+      <p class="lede">Pick them, choose a page, and they’ll appear on the website about a minute later.</p>
+
+      <!-- GitHub connection -->
+      <div id="connected" class="card status" hidden>
+        <span class="ok">✓ Connected to GitHub</span><span class="muted" id="repoLabel"></span>
+        <button class="btn" id="disconnect" style="min-height:34px;padding:4px 12px;font-size:13px;margin-left:auto">Change</button>
+      </div>
+      <div id="connect" class="card" hidden>
+        <p><b>One-time setup on this device:</b> paste a GitHub key so this page can save photos to your website.</p>
+        <ol class="steps">
+          <li>Open <a id="tokenLink" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub’s new key page</a> (sign in if asked).</li>
+          <li>Name it <code>Jingle Archives</code> and set Expiration to the longest option.</li>
+          <li>Under <b>Repository access</b> choose <b>Only select repositories</b> → <code>jingle-archives</code>.</li>
+          <li>Under <b>Permissions</b> → <b>Repository permissions</b>, set <b>Contents</b> to <b>Read and write</b>.</li>
+          <li>Click <b>Generate token</b>, copy it, and paste it below.</li>
+        </ol>
+        <label class="field"><span>GitHub key</span><input type="password" id="token" autocomplete="off" placeholder="github_pat_…"></label>
+        <details style="margin:0;border:0;padding:0"><summary class="muted" style="font-weight:500">Repository (only change if you renamed it)</summary>
+          <label class="field"><span>Repository</span><input type="text" id="repo" autocomplete="off"></label>
+        </details>
+        <div class="row" style="margin-top:10px"><button class="btn primary" id="saveToken">Connect</button><span id="connectMsg" class="muted"></span></div>
+        <p class="muted" style="margin-top:10px">The key is saved only in this browser on this device.</p>
+      </div>
+
+      <h2><span class="n">1</span>Choose photos and videos</h2>
+      <div class="row">
+        <button class="btn primary" id="googleBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2.5a4.8 4.8 0 0 1 4.8 4.8V12H12A4.8 4.8 0 0 1 12 2.5zM21.5 12a4.8 4.8 0 0 1-4.8 4.8H12V12a4.8 4.8 0 0 1 9.5 0zM12 21.5a4.8 4.8 0 0 1-4.8-4.8V12H12a4.8 4.8 0 0 1 0 9.5zM2.5 12a4.8 4.8 0 0 1 4.8-4.8H12V12a4.8 4.8 0 0 1-9.5 0z" opacity=".9"/></svg>
+          <span id="googleLabel">Pick from Google Photos</span>
+        </button>
+        <label class="btn" for="files">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          Choose from this device
+        </label>
+        <input type="file" id="files" accept="image/*,video/*" multiple hidden>
+      </div>
+      <p class="muted" id="googleHint" style="margin-top:10px"></p>
+      <div class="grid" id="grid"></div>
+      <p class="muted" id="emptyNote" style="margin-top:12px">Nothing chosen yet.</p>
+
+      <h2><span class="n">2</span>Where should they go?</h2>
+      <div class="choices" role="radiogroup">
+        <label class="choice"><input type="radio" name="dest" value="gallery" checked><b>Gallery</b><small>Add to the photo gallery</small></label>
+        <label class="choice"><input type="radio" name="dest" value="presentation"><b>Presentation</b><small>Add as slides for a year</small></label>
+        <label class="choice"><input type="radio" name="dest" value="home"><b>Home page</b><small>Replace the main photo</small></label>
+      </div>
+      <div class="opts" id="opt-gallery">
+        <label class="field"><span>Gallery section</span><select id="section"></select></label>
+        <label class="field" id="newSectionWrap" hidden><span>New section name</span><input type="text" id="newSection" placeholder="e.g. Christmas 2026"></label>
+      </div>
+      <div class="opts" id="opt-presentation" hidden>
+        <label class="field"><span>Which year’s presentation?</span><select id="year"></select></label>
+        <label class="field" id="newYearWrap" hidden><span>Year</span><input type="number" id="newYear" inputmode="numeric" min="1950" max="2100"></label>
+        <label class="check"><input type="checkbox" id="cover"> Use the first one as that year’s preview photo</label>
+        <p class="muted" style="margin-top:8px">Slides are added after the ones already there, in the order shown above.</p>
+      </div>
+      <div class="opts" id="opt-home" hidden>
+        <p class="muted">Only the first photo (or video) you chose is used. It replaces the current main photo, and the white text stays on top.</p>
+      </div>
+
+      <h2><span class="n">3</span>Add them to the website</h2>
+      <button class="btn primary big" id="go" disabled>Add to the website</button>
+      <div class="bar" id="bar" hidden><i></i></div>
+      <p class="muted" id="progress" style="margin-top:8px"></p>
+      <div class="result" id="result" hidden></div>
+
+      <details id="gSetup">
+        <summary>Google Photos setup (one time)</summary>
+        <p style="margin-top:12px">Google asks every website to register before it can open your Google Photos. It’s free and takes about 5 minutes:</p>
+        <ol class="steps">
+          <li>Go to <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud</a> and create a project called <code>Jingle Archives</code>.</li>
+          <li>Open <a href="https://console.cloud.google.com/apis/library/photospicker.googleapis.com" target="_blank" rel="noopener">Google Photos Picker API</a> and click <b>Enable</b>.</li>
+          <li>Open <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">Google Auth Platform</a> → <b>Get started</b>. App name: <code>The Jingle Archives</code>, your email, Audience: <b>External</b>.</li>
+          <li>In <b>Audience</b>, under Test users, add your own Google email.</li>
+          <li>In <b>Clients</b> → <b>Create client</b> → <b>Web application</b>. Under Authorized JavaScript origins add <code id="originCode"></code>, then <b>Create</b>.</li>
+          <li>Copy the <b>Client ID</b> (ends in <code>.apps.googleusercontent.com</code>) and paste it here:</li>
+        </ol>
+        <label class="field"><span>Google Client ID</span><input type="text" id="gClient" autocomplete="off" placeholder="1234…apps.googleusercontent.com"></label>
+        <div class="row"><button class="btn" id="saveG">Save</button><span id="gMsg" class="muted"></span></div>
+        <p class="muted" style="margin-top:10px">When Google says the app “hasn’t been verified”, choose <b>Continue</b>. That’s expected for a private family site.</p>
+      </details>
+    </div>
+  </main>
+
+  <script src="content.js"></script>
+  <script src="uploads.js"></script>
+  <script src="js/merge.js"></script>
+  <script src="js/add.js"></script>
+</body>
+</html>

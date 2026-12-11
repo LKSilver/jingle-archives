@@ -57,3 +57,19 @@ songs: [
   until you tap something, so a "Tap to start the music" button appears.
 - Leaving the presentation page stops the music. On the Songbook page you can
   choose whether the next song plays in order or at random when one ends.
+
+## The Add tool (add.html)
+Once the site is on GitHub Pages, open `https://lksilver.github.io/jingle-archives/add.html`
+(bookmark it on your phone). Pick photos or videos, from Google Photos or from your
+device, choose Gallery, Presentation (any year) or the Home page, and tap
+**Add to the website**. The files are saved to GitHub and listed in `uploads.js`;
+the site updates about a minute later.
+
+- First time on each device it asks for a GitHub key (instructions are on the page).
+- "Pick from Google Photos" needs a one-time Google setup (also on the page).
+  Without it, save photos from Google Photos to your device and use
+  "Choose from this device".
+- Photos are resized to 2400 px. Videos up to about 95 MB; MP4 plays everywhere,
+  iPhone .mov files may not play in Chrome.
+- To remove something you added, delete its line in `uploads.js`.
+- Files added this way live on GitHub, not in this folder.

@@ -2,7 +2,8 @@
 (() => {
   'use strict';
 
-  const C = window.JINGLE || {};
+  const C = window.jingleMerge ? window.jingleMerge(window.JINGLE || {}, window.JINGLE_ADDED) : (window.JINGLE || {});
+  const isVideo = window.jingleIsVideo || (s => /\.(mp4|webm|mov|m4v|ogv)(\?|#|$)/i.test(s || ''));
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -29,8 +30,19 @@
     return el('div', 'ph', `<div class="ph-inner">${ICON.camera}<strong>${esc(label)}</strong>${sub ? `<span>${esc(sub)}</span>` : ''}</div>`);
   }
   // An <img> that turns into a placeholder if the file can't be found.
-  function photo(src, alt, label, cls) {
+  // Videos: a still first frame (thumbnails) or a player with controls.
+  function photo(src, alt, label, cls, controls) {
     if (!src) return placeholder(label || 'Photo goes here');
+    if (isVideo(src)) {
+      const v = document.createElement('video');
+      if (cls) v.className = cls;
+      v.muted = !controls; v.playsInline = true; v.preload = 'metadata';
+      v.setAttribute('playsinline', '');
+      if (controls) v.controls = true;
+      v.addEventListener('error', () => v.replaceWith(placeholder(label || 'Video goes here', `Couldn’t play ${src}`)), { once: true });
+      v.src = src + '#t=0.1';
+      return v;
+    }
     const img = new Image();
     if (cls) img.className = cls;
     img.alt = alt || '';
@@ -295,7 +307,14 @@
       root.querySelector('.pg-home').appendChild(el('div', 'home-ph-note',
         `${ICON.camera}<span>Main photo goes here: save it as <code>${esc(h.photo || 'images/home/main.jpg')}</code></span>`));
     };
-    if (h.photo) {
+    if (h.photo && isVideo(h.photo)) {
+      const v = photo(h.photo, '', 'Main video', 'home-video');
+      v.autoplay = true; v.loop = true; v.muted = true;
+      v.style.objectPosition = h.photoPosition || 'center';
+      v.addEventListener('loadeddata', () => { bg.classList.add('loaded'); v.play().catch(() => {}); }, { once: true });
+      v.addEventListener('error', showPh, { once: true });
+      bg.appendChild(v);
+    } else if (h.photo) {
       const im = new Image();
       im.onload = () => { bg.style.backgroundImage = `url("${h.photo.replace(/"/g, '%22')}")`; requestAnimationFrame(() => bg.classList.add('loaded')); };
       im.onerror = showPh;
@@ -368,13 +387,14 @@
       if (!s.src && (s.text || s.title)) {
         return el('div', 'text-slide paper', `${s.title ? `<h3>${esc(s.title)}</h3>` : ''}${s.text ? `<p>${esc(s.text)}</p>` : ''}`);
       }
-      return photo(s.src, s.caption, 'Slide photo missing');
+      return photo(s.src, s.caption, 'Slide photo missing', null, true);
     }
     function render(dir) {
       const deck = DECKS[deckIdx], s = deck.slides[slideIdx];
       const node = el('div', 'slide' + (dir ? ' in-' + dir : ''));
       node.appendChild(slideNode(s));
       $$('.slide', frame).forEach(o => {
+        $$('video', o).forEach(v => v.pause());
         if (!dir || reduceMotion) return o.remove();
         o.className = 'slide out-' + dir;
         setTimeout(() => o.remove(), 500);
@@ -424,7 +444,14 @@
 
     prevBtn.addEventListener('click', () => step(-1));
     nextBtn.addEventListener('click', () => step(1));
+    // A video slide pauses the music while it plays, then the music carries on.
+    let ducked = false;
+    frame.addEventListener('play', e => { if (e.target.tagName === 'VIDEO' && !audio.paused) { ducked = true; audio.pause(); } }, true);
+    const unduck = e => { if (e.target.tagName === 'VIDEO' && ducked) { ducked = false; P.play(); } };
+    frame.addEventListener('pause', unduck, true);
+    frame.addEventListener('ended', unduck, true);
     frame.addEventListener('click', e => {
+      if (e.target.tagName === 'VIDEO') return;
       if (frame._swiped && Date.now() - frame._swiped < 500) return;
       const r = frame.getBoundingClientRect();
       step(e.clientX < r.left + r.width * .3 ? -1 : 1);
@@ -514,6 +541,10 @@
           item.appendChild(placeholder(p.label || ''));
         } else {
           const img = photo(p.src, p.caption, 'Photo missing');
+          if (img.tagName === 'VIDEO') {
+            img.addEventListener('loadedmetadata', () => { if (img.videoWidth) item.style.setProperty('--r', (img.videoWidth / img.videoHeight).toFixed(3)); img.classList.add('ok'); }, { once: true });
+            item.appendChild(el('span', 'vid-badge', ICON.play));
+          }
           if (img.tagName === 'IMG') {
             img.loading = 'lazy';
             const setR = () => { if (img.naturalWidth) item.style.setProperty('--r', (img.naturalWidth / img.naturalHeight).toFixed(3)); img.classList.add('ok'); };
@@ -552,7 +583,7 @@
       const node = el('div', 'lb-slide' + (dir ? ' slide in-' + dir : ''));
       node.classList.remove('slide');
       if (dir && !reduceMotion) node.style.animation = `${dir === 'next' ? 'inNext' : 'inPrev'} .35s ease both`;
-      node.appendChild(p.placeholder ? placeholder('Your photo goes here', 'Add gallery photos in content.js') : photo(p.src, p.caption, 'Photo missing'));
+      node.appendChild(p.placeholder ? placeholder('Your photo goes here', 'Add gallery photos in content.js') : photo(p.src, p.caption, 'Photo missing', null, true));
       $$('.lb-slide', stageEl).forEach(o => o.remove());
       stageEl.appendChild(node);
       $('.lb-count', lb).textContent = `${i + 1} / ${items.length}`;
