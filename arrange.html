@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Arrange photos · The Jingle Archives</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#173a26">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    /* VOICE: warm, simple, a helper page for one person
+       IDEA: a page from the red book, a form you fill in on paper
+       PICTURE: the chosen photos themselves, as a grid of snapshots
+       COLOUR and TYPE: forest green ground, beige page, red ink; Playfair + Inter
+       LAYOUT: one calm column, three numbered steps, big buttons */
+    :root { --forest:#173a26; --forest-3:#0a1d13; --red:#a3212a; --red-ink:#9a1d26; --beige:#f4ead3; --ink:#3a2a1d; --gold:#d6b66c; }
+    * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+    html { background: var(--forest-3); }
+    body { margin: 0; font: 16px/1.5 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--ink);
+      background: radial-gradient(ellipse at 50% 0, #1f4a33, var(--forest-3) 70%) fixed; min-height: 100vh; overflow-x: clip; }
+    button, input, select { font: inherit; }
+    header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      height: 60px; padding: 0 max(18px, env(safe-area-inset-right)) 0 max(18px, env(safe-area-inset-left));
+      background: var(--forest); color: #fff; box-shadow: 0 2px 14px rgba(0,0,0,.35); }
+    header::after { content: ''; position: absolute; left: 0; right: 0; bottom: -3px; height: 6px; background: linear-gradient(180deg,#f6e3a4,#d8ae52 45%,#b4852c); }
+    .logo { font-family: 'Berkshire Swash', 'Playfair Display', serif; font-size: 22px; color: #fff; text-decoration: none; white-space: nowrap; }
+    .back { color: #fff; opacity: .85; font-size: 14px; text-decoration: none; white-space: nowrap; }
+    .back:hover { opacity: 1; text-decoration: underline; }
+    main { max-width: 760px; margin: 28px auto 60px; padding: 0 14px; }
+    .page { background: linear-gradient(180deg,#f7efdc,#efe2c3); border-radius: 10px; box-shadow: 0 20px 50px rgba(0,0,0,.45);
+      padding: clamp(20px, 4vw, 40px); }
+    h1 { margin: 0 0 4px; font: 700 clamp(28px, 5vw, 40px)/1.1 'Playfair Display', Georgia, serif; color: var(--red-ink); text-wrap: balance; }
+    .lede { margin: 0 0 8px; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 20px; color: #6b4a33; }
+    h2 { display: flex; align-items: center; gap: 10px; margin: 30px 0 12px; font: 700 22px/1.2 'Playfair Display', Georgia, serif; color: var(--red-ink); }
+    h2 .n { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 600 15px Inter, sans-serif; color: #fff; background: var(--red); }
+    p { margin: 0 0 10px; }
+    .muted { color: #7a6450; font-size: 14px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 18px; border-radius: 999px;
+      border: 1.5px solid var(--red); background: transparent; color: var(--red-ink); font-weight: 600; cursor: pointer; transition: background .2s, transform .1s; }
+    .btn:hover:not(:disabled) { background: rgba(163,33,42,.08); }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn.primary { background: var(--red); color: #fff; }
+    .btn.primary:hover:not(:disabled) { background: #b92a33; }
+    .btn:disabled { opacity: .45; cursor: default; }
+    .btn svg { width: 18px; height: 18px; }
+    .btn.big { min-height: 54px; font-size: 17px; padding: 12px 26px; width: 100%; }
+    :focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+    label.field { display: block; margin: 10px 0; font-weight: 600; font-size: 14px; }
+    label.field span { display: block; margin-bottom: 5px; }
+    input[type=text], input[type=password], input[type=number], select {
+      width: 100%; min-height: 46px; padding: 10px 12px; font-size: 16px; color: var(--ink);
+      border: 1.5px solid #cdb88f; border-radius: 8px; background: #fffaf0; }
+    input:focus, select:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px rgba(163,33,42,.15); }
+    .card { border: 1.5px solid #d9c69f; border-radius: 10px; padding: 14px 16px; background: rgba(255,255,255,.35); }
+    .status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+    .ok { color: #2f6b45; font-weight: 600; }
+    .err { color: #a3212a; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-top: 14px; }
+    .thumb { position: relative; background: #fffaf0; border-radius: 8px; padding: 6px 6px 8px; box-shadow: 0 3px 10px rgba(60,40,20,.18); }
+    .thumb .pic { position: relative; aspect-ratio: 1; border-radius: 5px; overflow: hidden; background: #e7d9b8; display: grid; place-items: center; }
+    .thumb img, .thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb .noprev { font-size: 12px; color: #7a6450; padding: 8px; text-align: center; word-break: break-word; }
+    .thumb .tag { position: absolute; left: 6px; bottom: 6px; font-size: 11px; font-weight: 600; color: #fff; background: rgba(0,0,0,.6); padding: 2px 7px; border-radius: 999px; }
+    .thumb .x { position: absolute; top: -8px; right: -8px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--red); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+    .thumb input { margin-top: 6px; min-height: 36px; padding: 6px 8px; font-size: 14px; }
+    .thumb .st { font-size: 12px; margin-top: 4px; min-height: 16px; }
+    .choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .choice { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 14px; border: 1.5px solid #d9c69f; border-radius: 10px; cursor: pointer; background: rgba(255,255,255,.35); }
+    .choice input { position: absolute; opacity: 0; pointer-events: none; }
+    .choice b { font-family: 'Playfair Display', Georgia, serif; font-size: 18px; color: var(--red-ink); }
+    .choice small { color: #7a6450; font-size: 13px; }
+    .choice:has(input:checked) { border-color: var(--red); background: #fff6e6; box-shadow: 0 0 0 3px rgba(163,33,42,.15); }
+    .choice:has(input:focus-visible) { outline: 2px solid var(--red); outline-offset: 2px; }
+    .opts { margin-top: 12px; }
+    .check { display: flex; gap: 10px; align-items: center; margin-top: 10px; font-size: 15px; }
+    .check input { width: 20px; height: 20px; accent-color: var(--red); }
+    .bar { height: 8px; border-radius: 8px; background: #e3d3ae; overflow: hidden; margin-top: 12px; }
+    .bar i { display: block; height: 100%; width: 0; background: var(--red); transition: width .3s; }
+    .result { margin-top: 14px; padding: 14px 16px; border-radius: 10px; background: #e7f2ea; border: 1.5px solid #9cc7a9; }
+    .result.bad { background: #fbe9e9; border-color: #e1a2a2; }
+    details { margin-top: 30px; border-top: 1px dashed #cdb88f; padding-top: 16px; }
+    summary { cursor: pointer; font-weight: 600; color: var(--red-ink); }
+    ol.steps { padding-left: 22px; margin: 10px 0; }
+    ol.steps li { margin-bottom: 8px; }
+    code { background: #fffaf0; border: 1px solid #e0cfa8; border-radius: 4px; padding: 1px 5px; font-size: 14px; overflow-wrap: anywhere; }
+    a { color: var(--red-ink); }
+    [hidden] { display: none !important; }
+    @media (max-width: 600px) {
+      .choices { grid-template-columns: minmax(0, 1fr); }
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .back span { display: none; }
+    }
+    /* Arrange page */
+    .tabs { display: flex; gap: 8px; margin: 8px 0 4px; }
+    .tabs .btn { flex: 1; }
+    .tabs .btn[aria-pressed=true] { background: var(--red); color: #fff; }
+    .agrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; margin-top: 14px; }
+    .tile { position: relative; background: #fffaf0; border-radius: 8px; padding: 6px; box-shadow: 0 3px 10px rgba(60,40,20,.18);
+      cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform .15s, box-shadow .15s; }
+    .tile .pic { position: relative; aspect-ratio: 1; border-radius: 5px; overflow: hidden; background: #e7d9b8; pointer-events: none; }
+    .tile img, .tile video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .tile .num { position: absolute; left: 6px; top: 6px; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 999px; display: grid; place-items: center;
+      font-size: 13px; font-weight: 600; color: #fff; background: var(--red); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+    .tile .tag { position: absolute; right: 6px; bottom: 6px; font-size: 11px; font-weight: 600; color: #fff; background: rgba(0,0,0,.6); padding: 2px 7px; border-radius: 999px; }
+    .tile .cap { font-size: 12px; color: #6b4a33; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 18px; pointer-events: none; }
+    .tile .arrows { display: flex; justify-content: space-between; margin-top: 4px; }
+    .tile .arrows button { width: 36px; height: 30px; border: 1.5px solid #cdb88f; border-radius: 8px; background: #fff; color: var(--red-ink); font-size: 16px; line-height: 1; cursor: pointer; }
+    .tile .arrows button:disabled { opacity: .3; cursor: default; }
+    .tile.ghost { opacity: .25; }
+    .tile.lift { position: fixed; z-index: 50; pointer-events: none; transform: scale(1.06) rotate(-2deg); box-shadow: 0 16px 34px rgba(0,0,0,.35); transition: none; margin: 0; }
+    .tile.pressing { transform: scale(.97); }
+    .savebar { position: sticky; bottom: 12px; margin-top: 20px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+      padding: 12px 14px; border-radius: 12px; background: #fff6e6; border: 1.5px solid var(--red); box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+    .savebar .btn { min-height: 44px; }
+    .savebar .muted { flex: 1 1 160px; }
+    .result { margin-top: 14px; padding: 14px 16px; border-radius: 10px; background: #e7f2ea; border: 1.5px solid #9cc7a9; }
+    .result.bad { background: #fbe9e9; border-color: #e1a2a2; }
+    a { color: var(--red-ink); }
+    [hidden] { display: none !important; }
+    @media (max-width: 600px) { .agrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .tile .arrows button { width: 30px; } .back span { display: none; } }
+    @media (max-width: 380px) { .agrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="logo" href="./">The Jingle Archives</a>
+    <a class="back" href="./">← <span>Back to the </span>site</a>
+  </header>
+
+  <main>
+    <div class="page">
+      <h1>Arrange photos</h1>
+      <p class="lede">Drag the photos into the order you want, then save.</p>
+
+      <div id="locked" class="card" hidden>
+        <p><b>This page only works on a device that’s connected to GitHub.</b></p>
+        <p class="muted">Set it up once on the <a href="add.html">Add photos page</a> (the same GitHub key works here), then come back.</p>
+      </div>
+
+      <div id="app" hidden>
+        <div class="card status">
+          <span class="ok">✓ Connected to GitHub</span>
+          <a href="add.html" style="margin-left:auto;font-size:14px">Add photos instead →</a>
+        </div>
+
+        <div class="tabs" role="group" aria-label="Which page">
+          <button class="btn" data-page="presentation" aria-pressed="true">Presentation</button>
+          <button class="btn" data-page="gallery" aria-pressed="false">Gallery</button>
+        </div>
+        <label class="field"><span id="pickLabel">Which year?</span><select id="pick"></select></label>
+
+        <p class="muted" id="hint">On a computer, drag a photo with the mouse. On a phone, press and hold a photo for a moment, then drag it. The arrows move one step at a time.</p>
+        <p class="muted" id="loading">Loading…</p>
+        <div class="agrid" id="agrid"></div>
+        <p class="muted" id="none" hidden>Nothing here yet.</p>
+
+        <div class="savebar" id="savebar" hidden>
+          <span class="muted"><b>Order changed.</b> Save to update the website.</span>
+          <button class="btn" id="undo">Undo changes</button>
+          <button class="btn primary" id="save">Save order</button>
+        </div>
+        <div class="result" id="result" hidden></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="content.js"></script>
+  <script src="js/arrange.js"></script>
+</body>
+</html>
