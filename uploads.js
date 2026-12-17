@@ -176,5 +176,6 @@ window.JINGLE_ADDED = [
   {"page":"songs","src":"music/20261217-172209-73-alabaster-heart.mp3","type":"audio","title":"Alabaster Heart"},
   {"page":"songs","src":"music/20261217-172209-74-how-he-loves.mp3","type":"audio","title":"How He Loves"},
   {"page":"songs","src":"music/20261217-172209-75-my-redeemer-lives.mp3","type":"audio","title":"My Redeemer Lives"},
-  {"page":"songs","src":"music/20261217-172209-76-revelation-song.mp3","type":"audio","title":"Revelation Song"}
+  {"page":"songs","src":"music/20261217-172209-76-revelation-song.mp3","type":"audio","title":"Revelation Song"},
+  {"page":"home","src":"images/home/main-20261217-173719.jpg","type":"image"}
 ];
