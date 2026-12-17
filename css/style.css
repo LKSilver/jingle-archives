@@ -507,6 +507,7 @@ svg { display: block; }
 .track.placeholder { opacity: .55; }
 .songs-empty { margin: 18px 4px; padding: 14px 16px; border: 1.5px dashed rgba(214,182,108,.5); border-radius: 10px; font-size: 14px; color: rgba(255,255,255,.8); }
 .songs-empty code { color: var(--gold); }
+.songs-empty a { color: var(--gold); }
 
 .player {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); align-items: center; gap: 16px;

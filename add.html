@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Add photos & videos · The Jingle Archives</title>
+  <title>Add photos, videos & songs · The Jingle Archives</title>
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#173a26">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -62,12 +62,15 @@
     .thumb { position: relative; background: #fffaf0; border-radius: 8px; padding: 6px 6px 8px; box-shadow: 0 3px 10px rgba(60,40,20,.18); }
     .thumb .pic { position: relative; aspect-ratio: 1; border-radius: 5px; overflow: hidden; background: #e7d9b8; display: grid; place-items: center; }
     .thumb img, .thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb .song { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 100%; padding: 10px; text-align: center; color: var(--red-ink); background: linear-gradient(160deg,#f3e4c2,#e2cc9c); }
+    .thumb .song svg { width: 40px; height: 40px; }
+    .thumb .song span { font-size: 12px; color: #7a6450; word-break: break-word; }
     .thumb .noprev { font-size: 12px; color: #7a6450; padding: 8px; text-align: center; word-break: break-word; }
     .thumb .tag { position: absolute; left: 6px; bottom: 6px; font-size: 11px; font-weight: 600; color: #fff; background: rgba(0,0,0,.6); padding: 2px 7px; border-radius: 999px; }
     .thumb .x { position: absolute; top: -8px; right: -8px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--red); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
     .thumb input { margin-top: 6px; min-height: 36px; padding: 6px 8px; font-size: 14px; }
     .thumb .st { font-size: 12px; margin-top: 4px; min-height: 16px; }
-    .choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
     .choice { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 14px; border: 1.5px solid #d9c69f; border-radius: 10px; cursor: pointer; background: rgba(255,255,255,.35); }
     .choice input { position: absolute; opacity: 0; pointer-events: none; }
     .choice b { font-family: 'Playfair Display', Georgia, serif; font-size: 18px; color: var(--red-ink); }
@@ -88,8 +91,8 @@
     code { background: #fffaf0; border: 1px solid #e0cfa8; border-radius: 4px; padding: 1px 5px; font-size: 14px; overflow-wrap: anywhere; }
     a { color: var(--red-ink); }
     [hidden] { display: none !important; }
+    @media (max-width: 720px) { .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 600px) {
-      .choices { grid-template-columns: minmax(0, 1fr); }
       .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .back span { display: none; }
     }
@@ -103,7 +106,7 @@
 
   <main>
     <div class="page">
-      <h1>Add photos &amp; videos</h1>
+      <h1>Add photos, videos &amp; songs</h1>
       <p class="lede">Pick them, choose a page, and they’ll appear on the website about a minute later.</p>
 
       <!-- GitHub connection -->
@@ -112,7 +115,7 @@
         <button class="btn" id="disconnect" style="min-height:34px;padding:4px 12px;font-size:13px;margin-left:auto">Change</button>
       </div>
       <div id="connect" class="card" hidden>
-        <p><b>One-time setup on this device:</b> paste a GitHub key so this page can save photos to your website.</p>
+        <p><b>One-time setup on this device:</b> paste a GitHub key so this page can save photos and songs to your website.</p>
         <ol class="steps">
           <li>Open <a id="tokenLink" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub’s new key page</a> (sign in if asked).</li>
           <li>Name it <code>Jingle Archives</code> and set Expiration to the longest option.</li>
@@ -128,15 +131,15 @@
         <p class="muted" style="margin-top:10px">The key is saved only in this browser on this device.</p>
       </div>
 
-      <h2><span class="n">1</span>Choose photos and videos</h2>
+      <h2><span class="n">1</span>Choose photos, videos or songs</h2>
       <div class="row">
         <label class="btn primary" for="files">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
-          Choose photos &amp; videos
+          <span id="pickLabel">Choose photos &amp; videos</span>
         </label>
-        <input type="file" id="files" accept="image/*,video/*" multiple hidden>
+        <input type="file" id="files" accept="image/*,video/*,audio/*" multiple hidden>
       </div>
-      <p class="muted" style="margin-top:10px">On a phone this opens your photo library. Photos are resized for the web; videos up to about 95 MB (MP4 plays everywhere).</p>
+      <p class="muted" style="margin-top:10px" id="pickNote">On a phone this opens your photo library. Photos are resized for the web; videos up to about 95 MB (MP4 plays everywhere).</p>
       <div class="grid" id="grid"></div>
       <p class="muted" id="emptyNote" style="margin-top:12px">Nothing chosen yet.</p>
 
@@ -145,6 +148,7 @@
         <label class="choice"><input type="radio" name="dest" value="gallery" checked><b>Gallery</b><small>Add to the photo gallery</small></label>
         <label class="choice"><input type="radio" name="dest" value="presentation"><b>Presentation</b><small>Add as slides for a year</small></label>
         <label class="choice"><input type="radio" name="dest" value="home"><b>Home page</b><small>Replace the main photo</small></label>
+        <label class="choice"><input type="radio" name="dest" value="songs"><b>Songs</b><small>Add to the Songbook</small></label>
       </div>
       <div class="opts" id="opt-gallery">
         <label class="field"><span>Gallery section</span><select id="section"></select></label>
@@ -155,6 +159,9 @@
         <label class="field" id="newYearWrap" hidden><span>Year</span><input type="number" id="newYear" inputmode="numeric" min="1950" max="2100"></label>
         <label class="check"><input type="checkbox" id="cover"> Use the first one as that year’s preview photo</label>
         <p class="muted" style="margin-top:8px">Slides are added after the ones already there, in the order shown above.</p>
+      </div>
+      <div class="opts" id="opt-songs" hidden>
+        <p class="muted">Songs of any length are fine. Type each song’s name under it above; they’re added to the end of the Songbook and play on the Presentation page too.</p>
       </div>
       <div class="opts" id="opt-home" hidden>
         <p class="muted">Only the first photo (or video) you chose is used. It replaces the current main photo, and the white text stays on top.</p>

@@ -1,4 +1,4 @@
-/* The Jingle Archives — "Add photos & videos" tool.
+/* The Jingle Archives — "Add photos, videos & songs" tool.
    Saves chosen files into the GitHub repository that hosts the site, and
    lists them in uploads.js so the site shows them on the chosen page. */
 (() => {
@@ -11,6 +11,10 @@
   };
   const isVideo = window.jingleIsVideo || (s => /\.(mp4|webm|mov|m4v)$/i.test(s || ''));
   const MAX_VIDEO = 95 * 1024 * 1024;   // GitHub's limit is 100 MB a file
+  const MAX_SONG = 95 * 1024 * 1024;    // songs bigger than this are made smaller (never shorter) before uploading
+  const isAudio = (type, name) => /^audio\//.test(type || '') || /\.(mp3|m4a|aac|wav|wave|aif|aiff|ogg|oga|opus|flac|caf)$/i.test(name || '');
+  const songTitle = name => (name || '').replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const MUSIC_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3.2v11.3a3 3 0 1 1-2-2.83V7.4L10 8.9v7.6a3 3 0 1 1-2-2.83V6.6a1 1 0 0 1 .8-.98l9-1.9a1 1 0 0 1 1.2.98z"/></svg>';
   const MAX_EDGE = 2400;                // photos are resized to this many pixels on the long side
 
   let token = store.get('ja-gh-token');
@@ -79,7 +83,8 @@
   $('#disconnect').addEventListener('click', () => { token = ''; store.set('ja-gh-token', ''); showConnection(); $('#token').focus(); });
 
   /* -------------------------------------------------------- chosen items */
-  // item: { kind: 'image'|'video', name, file, preview, caption, status }
+  // item: { kind: 'image'|'video'|'audio', name, file, preview, caption, status }
+  // For a song, caption holds the song's title.
   const items = [];
   const grid = $('#grid');
   function renderGrid() {
@@ -89,10 +94,15 @@
       d.className = 'thumb';
       d.innerHTML = `<div class="pic"></div>
         <button class="x" aria-label="Remove ${esc(it.name)}">×</button>
-        <input type="text" placeholder="Caption (optional)" value="${esc(it.caption)}" aria-label="Caption for ${esc(it.name)}">
+        <input type="text" placeholder="${it.kind === 'audio' ? 'Song title' : 'Caption (optional)'}" value="${esc(it.caption)}" aria-label="${it.kind === 'audio' ? 'Song title' : 'Caption'} for ${esc(it.name)}">
         <div class="st"></div>`;
       const pic = d.querySelector('.pic');
-      if (it.preview) {
+      if (it.kind === 'audio') {
+        pic.innerHTML = `<div class="song">${MUSIC_SVG}<span>${esc(it.name)}</span><span class="dur"></span></div>`;
+        const a = new Audio(); a.preload = 'metadata';
+        a.onloadedmetadata = () => { if (isFinite(a.duration)) { const m = Math.floor(a.duration / 60), sec = Math.round(a.duration % 60); pic.querySelector('.dur').textContent = `${m}:${String(sec).padStart(2, '0')}`; } a.removeAttribute('src'); };
+        a.src = it.preview;
+      } else if (it.preview) {
         if (it.kind === 'video') {
           const v = document.createElement('video');
           v.muted = true; v.playsInline = true; v.preload = 'metadata'; v.src = it.preview + '#t=0.1';
@@ -105,6 +115,7 @@
         }
       } else pic.innerHTML = `<div class="noprev">${esc(it.name)}</div>`;
       if (it.kind === 'video') pic.insertAdjacentHTML('beforeend', '<span class="tag">Video</span>');
+      if (it.kind === 'audio') pic.insertAdjacentHTML('beforeend', '<span class="tag">Song</span>');
       d.querySelector('.x').addEventListener('click', () => {
         if (it.preview) URL.revokeObjectURL(it.preview);
         items.splice(i, 1); renderGrid();
@@ -118,12 +129,21 @@
     updateGo();
   }
   $('#files').addEventListener('change', e => {
+    let songs = 0, others = 0;
     Array.from(e.target.files || []).forEach(f => {
+      if (isAudio(f.type, f.name)) {
+        items.push({ kind: 'audio', name: f.name, file: f, preview: URL.createObjectURL(f), caption: songTitle(f.name) });
+        songs++; return;
+      }
       const video = /^video\//.test(f.type) || isVideo(f.name);
       const image = /^image\//.test(f.type) || /\.(jpe?g|png|gif|webp|heic|heif)$/i.test(f.name);
       if (!video && !image) return;
       items.push({ kind: video ? 'video' : 'image', name: f.name, file: f, preview: URL.createObjectURL(f), caption: '' });
+      others++;
     });
+    // Picking only songs switches the destination to Songs (and back for photos).
+    if (songs && !others && dest() !== 'songs') setDest('songs');
+    else if (others && !songs && dest() === 'songs') setDest('gallery');
     e.target.value = '';
     renderGrid();
   });
@@ -143,9 +163,17 @@
   }
   $('#section').addEventListener('change', e => { $('#newSectionWrap').hidden = e.target.value !== '__new'; if (e.target.value === '__new') $('#newSection').focus(); });
   $('#year').addEventListener('change', e => { $('#newYearWrap').hidden = e.target.value !== '__new'; if (e.target.value === '__new') $('#newYear').focus(); });
-  document.querySelectorAll('input[name=dest]').forEach(r => r.addEventListener('change', () => {
-    ['gallery', 'presentation', 'home'].forEach(k => { $('#opt-' + k).hidden = dest() !== k; });
-  }));
+  function showDest() {
+    const d = dest();
+    ['gallery', 'presentation', 'home', 'songs'].forEach(k => { $('#opt-' + k).hidden = d !== k; });
+    $('#pickLabel').textContent = d === 'songs' ? 'Choose songs' : 'Choose photos & videos';
+    $('#pickNote').textContent = d === 'songs'
+      ? 'Any length is fine. MP3 works best; M4A (iPhone voice memos), WAV and others work too. On a phone this opens your Files.'
+      : 'On a phone this opens your photo library. Photos are resized for the web; videos up to about 95 MB (MP4 plays everywhere).';
+    $('#files').accept = d === 'songs' ? 'audio/*,.mp3,.m4a,.wav,.aif,.aiff,.flac,.ogg' : 'image/*,video/*,audio/*';
+  }
+  function setDest(v) { const r = document.querySelector(`input[name=dest][value=${v}]`); if (r) { r.checked = true; showDest(); } }
+  document.querySelectorAll('input[name=dest]').forEach(r => r.addEventListener('change', showDest));
 
   function updateGo() { $('#go').disabled = !items.length || !token || busy; }
 
@@ -175,7 +203,68 @@
     if (m) return m[1].toLowerCase();
     return /webm/.test(type) ? 'webm' : /quicktime/.test(type) ? 'mov' : 'mp4';
   };
+  const songExt = (type, name) => {
+    const m = /\.([a-z0-9]+)$/i.exec(name || '');
+    if (m) { const e = m[1].toLowerCase(); return e === 'wave' ? 'wav' : e === 'aif' ? 'aiff' : e; }
+    return /mpeg|mp3/.test(type) ? 'mp3' : /mp4|m4a|aac/.test(type) ? 'm4a' : /wav/.test(type) ? 'wav' : /ogg/.test(type) ? 'ogg' : /flac/.test(type) ? 'flac' : 'mp3';
+  };
+  let lameLoading = null;
+  const loadLame = () => lameLoading || (lameLoading = new Promise((res, rej) => {
+    if (window.lamejs) return res();
+    const sc = document.createElement('script');
+    sc.src = 'js/vendor/lame.min.js';
+    sc.onload = () => res(); sc.onerror = () => { lameLoading = null; rej(new Error('Could not load the song converter. Check the internet connection and try again.')); };
+    document.head.appendChild(sc);
+  }));
+  // Re-encodes a song as an MP3 small enough for GitHub (under ~95 MB). The whole
+  // song is kept: only the quality is lowered, as far as it needs to be.
+  async function shrinkSong(file, onStep) {
+    await loadLame();
+    onStep('Getting the song ready (this can take a minute)…');
+    let buf = await file.arrayBuffer();
+    const RATE = 44100;
+    let decoded;
+    try { decoded = await new OfflineAudioContext(1, RATE, RATE).decodeAudioData(buf); }
+    catch (e) { throw new Error(`This browser can’t open “${file.name}”. Try saving it as an MP3 first.`); }
+    buf = null;
+    const secs = decoded.duration;
+    const fits = Math.floor(MAX_SONG * 0.95 * 8 / secs / 1000);   // kbps that still fits
+    const kbps = [192, 160, 128, 112, 96, 80, 64, 56, 48, 40, 32, 24, 16, 8].find(k => k <= fits);
+    if (!kbps) throw new Error(`“${file.name}” is more than ${Math.floor(secs / 3600)} hours long, which is too long to fit on GitHub even made small. Split it into parts first.`);
+    const stereo = decoded.numberOfChannels > 1 && kbps >= 96;
+    const L = decoded.getChannelData(0), R = decoded.numberOfChannels > 1 ? decoded.getChannelData(1) : L;
+    const enc = new window.lamejs.Mp3Encoder(stereo ? 2 : 1, RATE, kbps);
+    const BLOCK = 1152 * 64, parts = [];
+    const toI16 = (src, from, n, other) => {
+      const out = new Int16Array(n);
+      for (let k = 0; k < n; k++) {
+        let v = other ? (src[from + k] + other[from + k]) / 2 : src[from + k];
+        v = v < -1 ? -1 : v > 1 ? 1 : v;
+        out[k] = v < 0 ? v * 32768 : v * 32767;
+      }
+      return out;
+    };
+    for (let i = 0; i < L.length; i += BLOCK) {
+      const n = Math.min(BLOCK, L.length - i);
+      const mp3 = stereo ? enc.encodeBuffer(toI16(L, i, n), toI16(R, i, n))
+        : enc.encodeBuffer(toI16(L, i, n, R !== L ? R : null));
+      if (mp3.length) parts.push(new Uint8Array(mp3));
+      if ((i / BLOCK) % 8 === 0) {
+        onStep(`Making the song smaller: ${Math.round(i / L.length * 100)}%`);
+        await new Promise(r => setTimeout(r, 0));
+      }
+    }
+    const end = enc.flush();
+    if (end.length) parts.push(new Uint8Array(end));
+    return { blob: new Blob(parts, { type: 'audio/mpeg' }), ext: 'mp3' };
+  }
   async function prepare(it) {
+    if (it.kind === 'audio') {
+      const ext = songExt(it.file.type, it.name);
+      // AIFF and CAF only play in Safari, so those become MP3 too.
+      if (it.file.size <= MAX_SONG && !/^(aiff|caf)$/.test(ext)) return { blob: it.file, ext };
+      return shrinkSong(it.file, t => setStatus(it, esc(t)));
+    }
     if (it.kind === 'video') return { blob: it.file, ext: videoExt(it.file.type, it.name) };
     return shrinkImage(it.file);
   }
@@ -209,7 +298,12 @@
       if (!y || y < 1900 || y > 2200) { $('#newYear').focus(); return showResult('Type the year for this presentation first.', true); }
       target = { year: y };
     }
-    const list = where === 'home' ? items.slice(0, 1) : items.slice();
+    const fits = it => where === 'songs' ? it.kind === 'audio' : it.kind !== 'audio';
+    if (!items.some(fits)) return showResult(where === 'songs'
+      ? 'Choose some songs first (the things chosen above are photos or videos).'
+      : 'Songs can only go in the Songbook. Choose <b>Songs</b> under step 2, or choose some photos or videos.', true);
+    const skipped = items.filter(it => !fits(it)).length;
+    const list = where === 'home' ? items.filter(fits).slice(0, 1) : items.filter(fits);
     for (const it of list) {
       if (it.kind === 'video' && it.file && it.file.size > MAX_VIDEO) return showResult(`“${it.name}” is ${(it.file.size / 1048576).toFixed(0)} MB. GitHub allows up to about 95 MB per video, so trim it first.`, true);
     }
@@ -236,15 +330,19 @@
         setProgress(n - 1, total, `Uploading ${n} of ${list.length}…`);
         const { blob, ext } = await prepare(it);
         if (blob.size > MAX_VIDEO) throw new Error(`“${it.name}” is too big for GitHub (over 95 MB).`);
-        const folder = where === 'home' ? 'images/home'
+        const folder = where === 'songs' ? 'music' : where === 'home' ? 'images/home'
           : where === 'presentation' ? `images/presentation/${target.year}`
             : `images/gallery/${slug(target.section)}`;
-        const path = where === 'home' ? `${folder}/main-${when}.${ext}` : `${folder}/${when}-${String(n).padStart(2, '0')}.${ext}`;
+        const title = where === 'songs' ? (it.caption.trim() || songTitle(it.name) || 'Song') : '';
+        const path = where === 'home' ? `${folder}/main-${when}.${ext}`
+          : where === 'songs' ? `${folder}/${when}-${String(n).padStart(2, '0')}-${slug(title)}.${ext}`
+            : `${folder}/${when}-${String(n).padStart(2, '0')}.${ext}`;
         setStatus(it, 'Uploading…');
         const blobRes = await gh(`/repos/${repo}/git/blobs`, { method: 'POST', body: JSON.stringify({ content: await b64(blob), encoding: 'base64' }) });
         tree.push({ path, mode: '100644', type: 'blob', sha: blobRes.sha });
         const entry = Object.assign({ page: where }, target, { src: path, type: it.kind });
-        if (it.caption.trim()) entry.caption = it.caption.trim();
+        if (where === 'songs') entry.title = title;
+        else if (it.caption.trim()) entry.caption = it.caption.trim();
         if (where === 'presentation' && n === 1 && $('#cover').checked) entry.cover = true;
         added.push(entry);
         setStatus(it, '<span class="ok">✓ Uploaded</span>');
@@ -253,9 +351,9 @@
       setProgress(list.length, total, 'Saving…');
       tree.push({ path: 'uploads.js', mode: '100644', type: 'blob', content: writeUploads(added) });
       const newTree = await gh(`/repos/${repo}/git/trees`, { method: 'POST', body: JSON.stringify({ base_tree: commit.tree.sha, tree }) });
-      const label = where === 'home' ? 'main photo' : where === 'presentation' ? `${target.year} presentation` : `gallery: ${target.section}`;
+      const label = where === 'songs' ? 'Songbook' : where === 'home' ? 'main photo' : where === 'presentation' ? `${target.year} presentation` : `gallery: ${target.section}`;
       const newCommit = await gh(`/repos/${repo}/git/commits`, { method: 'POST', body: JSON.stringify({
-        message: `Add ${list.length} ${list.length === 1 ? 'item' : 'items'} to ${label}`, tree: newTree.sha, parents: [head] }) });
+        message: `Add ${list.length} ${where === 'songs' ? (list.length === 1 ? 'song' : 'songs') : (list.length === 1 ? 'item' : 'items')} to ${label}`, tree: newTree.sha, parents: [head] }) });
       try {
         await gh(`/repos/${repo}/git/refs/heads/${branch}`, { method: 'PATCH', body: JSON.stringify({ sha: newCommit.sha }) });
       } catch (e) {
@@ -264,10 +362,12 @@
       }
       setProgress(total, total, '');
       window.JINGLE_ADDED = added;
-      const page = where === 'home' ? 'home' : where === 'presentation' ? 'presentation' : 'gallery';
-      showResult(`<b>Done!</b> ${list.length} ${list.length === 1 ? 'item was' : 'items were'} added to the ${esc(label)}. ` +
-        `The website updates in about a minute: <a href="./#${page}">open the ${page === 'home' ? 'home page' : page}</a> (refresh if you don’t see them yet).`);
-      items.splice(0, items.length);
+      const page = where === 'home' ? 'home' : where === 'presentation' ? 'presentation' : where === 'songs' ? 'songs' : 'gallery';
+      const what = where === 'songs' ? (list.length === 1 ? 'song was' : 'songs were') : (list.length === 1 ? 'item was' : 'items were');
+      showResult(`<b>Done!</b> ${list.length} ${what} added to the ${esc(label)}. ` +
+        `The website updates in about a minute: <a href="./#${page}">open the ${page === 'home' ? 'home page' : page === 'songs' ? 'Songbook' : page}</a> (refresh if you don’t see them yet).` +
+        (skipped ? ` ${skipped} ${skipped === 1 ? 'thing' : 'things'} that didn’t belong on that page ${skipped === 1 ? 'is' : 'are'} still waiting above.` : ''));
+      list.forEach(it => { const i = items.indexOf(it); if (i >= 0) { if (it.preview) URL.revokeObjectURL(it.preview); items.splice(i, 1); } });
       renderGrid();
       // keep the lists in step with what was just added
       if (window.jingleMerge) { window.jingleMerge(C, added.slice(-list.length)); fillLists(); }

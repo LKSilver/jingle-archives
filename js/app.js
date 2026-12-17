@@ -686,7 +686,7 @@
           <span class="tr-dur">–:––</span></button>`));
       });
       $('.songs-inner', root).appendChild(el('div', 'songs-empty',
-        `No songs yet. Put your song files in the <code>music</code> folder and list them in <code>content.js</code>. They’ll show up here and play on the Presentation page too.`));
+        `No songs yet. Add them with the <a href="add.html">Add tool</a> (choose <b>Songs</b>). They’ll show up here and play on the Presentation page too.`));
     }
 
     list.addEventListener('click', e => {
