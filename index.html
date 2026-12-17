@@ -85,7 +85,8 @@
   <audio id="audio" preload="metadata"></audio>
 
   <script src="content.js"></script>
-  <script src="uploads.js"></script>
+  <!-- uploads.js changes with every upload, so always fetch the newest copy (GitHub Pages lets browsers keep files for 10 minutes). -->
+  <script>document.write('<script src="uploads.js?t=' + Date.now() + '"><\/script>');</script>
   <script src="js/merge.js"></script>
   <script src="js/app.js"></script>
 </body>
