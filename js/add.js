@@ -131,7 +131,9 @@
   $('#files').addEventListener('change', e => {
     let songs = 0, others = 0;
     Array.from(e.target.files || []).forEach(f => {
-      if (isAudio(f.type, f.name)) {
+      // On the Songs page, anything that isn't a photo counts as a song.
+      const looksImage = /^image\//.test(f.type) || /\.(jpe?g|png|gif|webp|heic|heif)$/i.test(f.name);
+      if (isAudio(f.type, f.name) || (dest() === 'songs' && !looksImage)) {
         items.push({ kind: 'audio', name: f.name, file: f, preview: URL.createObjectURL(f), caption: songTitle(f.name) });
         songs++; return;
       }
@@ -170,7 +172,8 @@
     $('#pickNote').textContent = d === 'songs'
       ? 'Any length is fine. MP3 works best; M4A (iPhone voice memos), WAV and others work too. On a phone this opens your Files.'
       : 'On a phone this opens your photo library. Photos are resized for the web; videos up to about 95 MB (MP4 plays everywhere).';
-    $('#files').accept = d === 'songs' ? 'audio/*,.mp3,.m4a,.wav,.aif,.aiff,.flac,.ogg' : 'image/*,video/*,audio/*';
+    // No filter for songs: some computers grey out song files they don't recognise.
+    if (d === 'songs') $('#files').removeAttribute('accept'); else $('#files').accept = 'image/*,video/*,audio/*';
   }
   function setDest(v) { const r = document.querySelector(`input[name=dest][value=${v}]`); if (r) { r.checked = true; showDest(); } }
   document.querySelectorAll('input[name=dest]').forEach(r => r.addEventListener('change', showDest));
@@ -206,7 +209,7 @@
   const songExt = (type, name) => {
     const m = /\.([a-z0-9]+)$/i.exec(name || '');
     if (m) { const e = m[1].toLowerCase(); return e === 'wave' ? 'wav' : e === 'aif' ? 'aiff' : e; }
-    return /mpeg|mp3/.test(type) ? 'mp3' : /mp4|m4a|aac/.test(type) ? 'm4a' : /wav/.test(type) ? 'wav' : /ogg/.test(type) ? 'ogg' : /flac/.test(type) ? 'flac' : 'mp3';
+    return /mpeg|mp3/.test(type) ? 'mp3' : /mp4|m4a|aac/.test(type) ? 'm4a' : /wav/.test(type) ? 'wav' : /ogg/.test(type) ? 'ogg' : /flac/.test(type) ? 'flac' : '';
   };
   let lameLoading = null;
   const loadLame = () => lameLoading || (lameLoading = new Promise((res, rej) => {
@@ -261,9 +264,15 @@
   async function prepare(it) {
     if (it.kind === 'audio') {
       const ext = songExt(it.file.type, it.name);
-      // AIFF and CAF only play in Safari, so those become MP3 too.
-      if (it.file.size <= MAX_SONG && !/^(aiff|caf)$/.test(ext)) return { blob: it.file, ext };
-      return shrinkSong(it.file, t => setStatus(it, esc(t)));
+      // Formats every browser plays are kept as they are; anything else (AIFF, CAF,
+      // WMA, …) is turned into an MP3 so it plays everywhere.
+      if (it.file.size <= MAX_SONG && /^(mp3|m4a|aac|wav|ogg|oga|opus|flac|mp4|webm)$/.test(ext)) return { blob: it.file, ext };
+      try { return await shrinkSong(it.file, t => setStatus(it, esc(t))); }
+      catch (e) {
+        // This browser can't convert it: upload it as it is if it fits (it may only play in some browsers).
+        if (it.file.size <= MAX_SONG) return { blob: it.file, ext: ext || 'mp3' };
+        throw e;
+      }
     }
     if (it.kind === 'video') return { blob: it.file, ext: videoExt(it.file.type, it.name) };
     return shrinkImage(it.file);
