@@ -1,4 +1,4 @@
-/* Merges photos and videos added with the Add tool (uploads.js) into the
+/* Merges photos, videos and songs added with the Add tool (uploads.js) into the
    content from content.js. Used by the site and by add.html. */
 (function () {
   'use strict';
@@ -26,6 +26,9 @@
           deck.slides = deck.slides || [];
           deck.slides.push(item);
           if (a.cover) deck.cover = a.src;
+        } else if (a.page === 'songs') {
+          C.songs = C.songs || [];
+          C.songs.push({ title: a.title || a.caption || '', file: a.src, note: a.note || '' });
         } else if (a.page === 'gallery') {
           C.gallery = C.gallery || [];
           if (C.gallery.length && (typeof C.gallery[0] === 'string' || C.gallery[0].src)) C.gallery = [{ title: '', photos: C.gallery }];
