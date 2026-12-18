@@ -201,5 +201,10 @@ window.JINGLE_ADDED = [
   {"page":"songs","src":"music/20261218-003915-21-because-he-lives.mp3","type":"audio","title":"Because He Lives"},
   {"page":"songs","src":"music/20261218-003915-22-arising-call.wav","type":"audio","title":"Arising Call"},
   {"page":"songs","src":"music/20261218-003915-23-angels-we-have-heard-on-high.wav","type":"audio","title":"Angels We Have Heard On High"},
-  {"page":"songs","src":"music/20261218-003915-24-amazing-grace.mp3","type":"audio","title":"Amazing Grace"}
+  {"page":"songs","src":"music/20261218-003915-24-amazing-grace.mp3","type":"audio","title":"Amazing Grace"},
+  {"page":"songs","src":"music/20261218-004920-01-worthyisyourname.wav","type":"audio","title":"WorthyIsYourName"},
+  {"page":"songs","src":"music/20261218-004920-02-whatchildisthis.wav","type":"audio","title":"WhatChildIsThis"},
+  {"page":"songs","src":"music/20261218-004920-03-silentnight.wav","type":"audio","title":"SilentNight"},
+  {"page":"songs","src":"music/20261218-004920-04-peacefulmeadows.wav","type":"audio","title":"PeacefulMeadows"},
+  {"page":"songs","src":"music/20261218-004920-05-ohowilovejesus.wav","type":"audio","title":"OHowILoveJesus"}
 ];
