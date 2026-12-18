@@ -11,7 +11,9 @@
   };
   const isVideo = window.jingleIsVideo || (s => /\.(mp4|webm|mov|m4v)$/i.test(s || ''));
   const MAX_VIDEO = 95 * 1024 * 1024;   // GitHub's limit is 100 MB a file
-  const MAX_SONG = 95 * 1024 * 1024;    // songs bigger than this are made smaller (never shorter) before uploading
+  // GitHub's upload API refuses big requests ("input too large") well below its 100 MB file limit,
+  // so songs bigger than this are made smaller (never shorter) before uploading.
+  const MAX_SONG = 35 * 1024 * 1024;
   const isAudio = (type, name) => /^audio\//.test(type || '') || /\.(mp3|m4a|aac|wav|wave|aif|aiff|ogg|oga|opus|flac|caf)$/i.test(name || '');
   const songTitle = name => (name || '').replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
   const MUSIC_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3.2v11.3a3 3 0 1 1-2-2.83V7.4L10 8.9v7.6a3 3 0 1 1-2-2.83V6.6a1 1 0 0 1 .8-.98l9-1.9a1 1 0 0 1 1.2.98z"/></svg>';
@@ -219,9 +221,9 @@
     sc.onload = () => res(); sc.onerror = () => { lameLoading = null; rej(new Error('Could not load the song converter. Check the internet connection and try again.')); };
     document.head.appendChild(sc);
   }));
-  // Re-encodes a song as an MP3 small enough for GitHub (under ~95 MB). The whole
-  // song is kept: only the quality is lowered, as far as it needs to be.
-  async function shrinkSong(file, onStep) {
+  // Re-encodes a song as an MP3 under maxBytes. The whole song is kept: only the
+  // quality is lowered, as far as it needs to be.
+  async function shrinkSong(file, onStep, maxBytes = MAX_SONG) {
     await loadLame();
     onStep('Getting the song ready (this can take a minute)…');
     let buf = await file.arrayBuffer();
@@ -231,7 +233,7 @@
     catch (e) { throw new Error(`This browser can’t open “${file.name}”. Try saving it as an MP3 first.`); }
     buf = null;
     const secs = decoded.duration;
-    const fits = Math.floor(MAX_SONG * 0.95 * 8 / secs / 1000);   // kbps that still fits
+    const fits = Math.floor(maxBytes * 0.95 * 8 / secs / 1000);   // kbps that still fits
     const kbps = [192, 160, 128, 112, 96, 80, 64, 56, 48, 40, 32, 24, 16, 8].find(k => k <= fits);
     if (!kbps) throw new Error(`“${file.name}” is more than ${Math.floor(secs / 3600)} hours long, which is too long to fit on GitHub even made small. Split it into parts first.`);
     const stereo = decoded.numberOfChannels > 1 && kbps >= 96;
@@ -331,14 +333,19 @@
         catch (e) { throw new Error('uploads.js has a typo in it, so nothing was changed. Fix that file (or ask Claude to), then try again.'); }
       } catch (e) { if (e.status !== 404) throw e; }
 
-      const tree = [], when = stamp();
+      const tree = [], when = stamp(), done = [], failed = [];
+      const fail = (it, e) => { const msg = (e && e.message) || String(e); failed.push({ it, msg }); setStatus(it, `<span class="err">${esc(msg)}</span>`); };
       let n = 0;
       for (const it of list) {
         n++;
         setStatus(it, 'Preparing…');
         setProgress(n - 1, total, `Uploading ${n} of ${list.length}…`);
-        const { blob, ext } = await prepare(it);
-        if (blob.size > MAX_VIDEO) throw new Error(`“${it.name}” is too big for GitHub (over 95 MB).`);
+        let prepared;
+        try {
+          prepared = await prepare(it);
+          if (prepared.blob.size > MAX_VIDEO) throw new Error(`Too big for GitHub (over 95 MB).`);
+        } catch (e) { fail(it, e); continue; }
+        let { blob, ext } = prepared;
         const folder = where === 'songs' ? 'music' : where === 'home' ? 'images/home'
           : where === 'presentation' ? `images/presentation/${target.year}`
             : `images/gallery/${slug(target.section)}`;
@@ -347,22 +354,40 @@
           : where === 'songs' ? `${folder}/${when}-${String(n).padStart(2, '0')}-${slug(title)}.${ext}`
             : `${folder}/${when}-${String(n).padStart(2, '0')}.${ext}`;
         setStatus(it, 'Uploading…');
-        const blobRes = await gh(`/repos/${repo}/git/blobs`, { method: 'POST', body: JSON.stringify({ content: await b64(blob), encoding: 'base64' }) });
-        tree.push({ path, mode: '100644', type: 'blob', sha: blobRes.sha });
-        const entry = Object.assign({ page: where }, target, { src: path, type: it.kind });
+        let blobRes = null;
+        // If GitHub says a song is too large to take in one go, make it smaller and try again.
+        for (let tries = 0, limit = Math.min(blob.size, MAX_SONG); !blobRes; tries++) {
+          try {
+            blobRes = await gh(`/repos/${repo}/git/blobs`, { method: 'POST', body: JSON.stringify({ content: await b64(blob), encoding: 'base64' }) });
+          } catch (e) {
+            if (e.status !== 422 && e.status !== 413) throw e;
+            if (it.kind !== 'audio' || tries >= 3) { fail(it, new Error(it.kind === 'video' ? 'Too big for GitHub to take. Trim the video or save it smaller, then try again.' : 'Too big for GitHub to take.')); break; }
+            limit = Math.floor(limit / 2);
+            try { ({ blob, ext } = await shrinkSong(it.file, t => setStatus(it, esc(t)), limit)); }
+            catch (e2) { fail(it, e2); break; }
+            setStatus(it, 'Uploading again…');
+          }
+        }
+        if (!blobRes) continue;
+        // the path was worked out before any re-encoding: keep its extension right
+        const finalPath = path.replace(/\.[^./]+$/, '.' + ext);
+        tree.push({ path: finalPath, mode: '100644', type: 'blob', sha: blobRes.sha });
+        const entry = Object.assign({ page: where }, target, { src: finalPath, type: it.kind });
         if (where === 'songs') entry.title = title;
         else if (it.caption.trim()) entry.caption = it.caption.trim();
         if (where === 'presentation' && n === 1 && $('#cover').checked) entry.cover = true;
         added.push(entry);
+        done.push(it);
         setStatus(it, '<span class="ok">✓ Uploaded</span>');
       }
+      if (!done.length) throw new Error(failed.length === 1 ? `“${failed[0].it.name}” couldn’t be added: ${failed[0].msg}` : 'None of them could be added. The reason is under each one above.');
 
       setProgress(list.length, total, 'Saving…');
       tree.push({ path: 'uploads.js', mode: '100644', type: 'blob', content: writeUploads(added) });
       const newTree = await gh(`/repos/${repo}/git/trees`, { method: 'POST', body: JSON.stringify({ base_tree: commit.tree.sha, tree }) });
       const label = where === 'songs' ? 'Songbook' : where === 'home' ? 'main photo' : where === 'presentation' ? `${target.year} presentation` : `gallery: ${target.section}`;
       const newCommit = await gh(`/repos/${repo}/git/commits`, { method: 'POST', body: JSON.stringify({
-        message: `Add ${list.length} ${where === 'songs' ? (list.length === 1 ? 'song' : 'songs') : (list.length === 1 ? 'item' : 'items')} to ${label}`, tree: newTree.sha, parents: [head] }) });
+        message: `Add ${done.length} ${where === 'songs' ? (done.length === 1 ? 'song' : 'songs') : (done.length === 1 ? 'item' : 'items')} to ${label}`, tree: newTree.sha, parents: [head] }) });
       try {
         await gh(`/repos/${repo}/git/refs/heads/${branch}`, { method: 'PATCH', body: JSON.stringify({ sha: newCommit.sha }) });
       } catch (e) {
@@ -372,14 +397,15 @@
       setProgress(total, total, '');
       window.JINGLE_ADDED = added;
       const page = where === 'home' ? 'home' : where === 'presentation' ? 'presentation' : where === 'songs' ? 'songs' : 'gallery';
-      const what = where === 'songs' ? (list.length === 1 ? 'song was' : 'songs were') : (list.length === 1 ? 'item was' : 'items were');
-      showResult(`<b>Done!</b> ${list.length} ${what} added to the ${esc(label)}. ` +
+      const what = where === 'songs' ? (done.length === 1 ? 'song was' : 'songs were') : (done.length === 1 ? 'item was' : 'items were');
+      showResult(`<b>Done!</b> ${done.length} ${what} added to the ${esc(label)}. ` +
         `The website updates in about a minute: <a href="./#${page}">open the ${page === 'home' ? 'home page' : page === 'songs' ? 'Songbook' : page}</a> (refresh if you don’t see them yet).` +
+        (failed.length ? ` <b>${failed.length} couldn’t be added</b> and ${failed.length === 1 ? 'is' : 'are'} still above with the reason.` : '') +
         (skipped ? ` ${skipped} ${skipped === 1 ? 'thing' : 'things'} that didn’t belong on that page ${skipped === 1 ? 'is' : 'are'} still waiting above.` : ''));
-      list.forEach(it => { const i = items.indexOf(it); if (i >= 0) { if (it.preview) URL.revokeObjectURL(it.preview); items.splice(i, 1); } });
+      done.forEach(it => { const i = items.indexOf(it); if (i >= 0) { if (it.preview) URL.revokeObjectURL(it.preview); items.splice(i, 1); } });
       renderGrid();
       // keep the lists in step with what was just added
-      if (window.jingleMerge) { window.jingleMerge(C, added.slice(-list.length)); fillLists(); }
+      if (window.jingleMerge) { window.jingleMerge(C, added.slice(-done.length)); fillLists(); }
     } catch (e) {
       showResult(esc(e.message || String(e)), true);
     } finally {
