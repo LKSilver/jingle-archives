@@ -15,7 +15,13 @@
   // so songs bigger than this are made smaller (never shorter) before uploading.
   const MAX_SONG = 35 * 1024 * 1024;
   const isAudio = (type, name) => /^audio\//.test(type || '') || /\.(mp3|m4a|aac|wav|wave|aif|aiff|ogg|oga|opus|flac|caf)$/i.test(name || '');
-  const songTitle = name => (name || '').replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
+  // "HowGreatIsOurGod(Live)-Acoustic.mp3" -> "How Great Is Our God (Live) - Acoustic"
+  const songTitle = name => (name || '').replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ')
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')        // wordWord -> word Word
+    .replace(/([A-Z])([A-Z][a-z])/g, '$1 $2')      // OHoly -> O Holy
+    .replace(/([^\s(])\(/g, '$1 (').replace(/\)([^\s)])/g, ') $1')
+    .replace(/\s+-\s*|\s*-\s+|(?<=[a-z0-9)])-(?=[A-Z(])/g, ' - ')
+    .replace(/\s+/g, ' ').trim();
   const MUSIC_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3.2v11.3a3 3 0 1 1-2-2.83V7.4L10 8.9v7.6a3 3 0 1 1-2-2.83V6.6a1 1 0 0 1 .8-.98l9-1.9a1 1 0 0 1 1.2.98z"/></svg>';
   const MAX_EDGE = 2400;                // photos are resized to this many pixels on the long side
 
