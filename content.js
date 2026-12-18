@@ -15,7 +15,7 @@ window.JINGLE = {
     photoPosition: "center",              // e.g. "center top" if faces get cropped
     kicker: "A family Christmas tradition",
     title: "The Jingle Archives",
-    subtitle: "Every song, every photo, every Christmas — kept in one place."
+    subtitle: ""
   },
 
   /* ---------- PAGE 2: THE PRESENTATION ---------------------------------- */
@@ -60,7 +60,7 @@ window.JINGLE = {
   /* ---------- PAGE 4: THE SONGBOOK -------------------------------------- */
   songbook: {
     title: "The Songbook",
-    subtitle: "Original songs, written and recorded for our Christmases."
+    subtitle: "A compilation for Christmas, recorded with love."
   },
 
   // These also play automatically on the Presentation page.

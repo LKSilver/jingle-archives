@@ -3,9 +3,9 @@
    ========================================================================== */
 :root {
   --hh: 64px;
-  --forest: #173a26;
-  --forest-2: #0f2a1b;
-  --forest-3: #0a1d13;
+  --forest: #0f2a19;
+  --forest-2: #091d11;
+  --forest-3: #05130b;
   --red: #a3212a;
   --red-ink: #9a1d26;
   --red-deep: #7a141b;
@@ -303,7 +303,7 @@ svg { display: block; }
 /* ---------- Page 2: Presentation --------------------------------------- */
 .pg-present {
   display: grid; grid-template-rows: minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
-  background: radial-gradient(ellipse at 50% 30%, #173a26, #08160e 75%);
+  background: radial-gradient(ellipse at 50% 30%, #0f2a19, #040d07 75%);
 }
 .stage { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); min-height: 0; padding: 24px clamp(12px, 3vw, 34px) 8px; background: inherit; }
 .stage-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 10px; flex-wrap: wrap; }
@@ -512,7 +512,7 @@ svg { display: block; }
 .player {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); align-items: center; gap: 16px;
   padding: 12px clamp(14px, 3vw, 28px) calc(12px + env(safe-area-inset-bottom));
-  background: #0a1a11; border-top: 1px solid rgba(214,182,108,.25); box-shadow: 0 -8px 30px rgba(0,0,0,.35);
+  background: #04100a; border-top: 1px solid rgba(214,182,108,.25); box-shadow: 0 -8px 30px rgba(0,0,0,.35);
 }
 .pl-now { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .pl-art { flex: none; width: 46px; height: 46px; border-radius: 8px; display: grid; place-items: center; background: linear-gradient(135deg, var(--red), var(--red-deep)); }
@@ -524,7 +524,7 @@ svg { display: block; }
 .pl-controls { display: flex; align-items: center; gap: 14px; }
 .pl-controls .icon-btn { background: transparent; }
 .pl-controls .icon-btn:hover:not(:disabled) { background: rgba(255,255,255,.1); }
-.pl-play { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #0a1a11; transition: transform .15s; }
+.pl-play { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #04100a; transition: transform .15s; }
 .pl-play:hover:not(:disabled) { transform: scale(1.06); }
 .pl-play svg { width: 20px; height: 20px; }
 .pl-seek { width: 100%; display: flex; align-items: center; gap: 10px; font-size: 12px; font-variant-numeric: tabular-nums; }
