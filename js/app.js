@@ -66,7 +66,13 @@
 
   /* ---------------------------------------------------------- ornaments */
   let ornId = 0;
-  const ORN_COLORS = { red: ['#e04550', '#a3212a', '#6d0f16'], gold: ['#fbe7a6', '#d6aa4c', '#8a6420'], green: ['#5fae78', '#2f6b45', '#143d24'], silver: ['#ffffff', '#cfd3d6', '#7d858c'] };
+  // Jewel tones picked from the lights in the main home photo
+  const ORN_COLORS = {
+    red: ['#ff6b74', '#e0233a', '#7a0a1a'], gold: ['#ffe9a3', '#f2b233', '#8f5a0c'],
+    green: ['#9dffb8', '#22d36a', '#0a5a2a'], pink: ['#ffb3e6', '#ff3fb4', '#8a0f5e'],
+    cyan: ['#c4fbff', '#27d3f0', '#0a5f7a'], purple: ['#e0c2ff', '#9a4dff', '#3d1180'],
+    silver: ['#ffffff', '#cfd3d6', '#7d858c']
+  };
   function bauble(color, size, style) {
     const [hi, mid, lo] = ORN_COLORS[color] || ORN_COLORS.red, id = 'og' + (++ornId);
     const w = size, h = Math.round(size * 1.3);
@@ -182,9 +188,8 @@
     cover: thisYear.cover,
     slides: (thisYear.slides || []).length ? thisYear.slides.map(normSlide) : phSlides(5, 'Your first slide goes here')
   });
-  const past = (C.pastYears || []).length
-    ? C.pastYears
-    : [1, 2, 3, 4, 5, 6].map(k => ({ year: baseYear - k, placeholder: true }));
+  // Only this year's presentation is shown; past years appear only if added.
+  const past = (C.pastYears || []).filter(p => +p.year !== +baseYear);
   past.forEach(p => DECKS.push({
     year: p.year,
     title: p.title || `Christmas ${p.year}`,
@@ -322,12 +327,12 @@
     } else showPh();
     bg.style.backgroundPosition = h.photoPosition || 'center';
     $('.pg-home', root).appendChild(ornaments([
-      ['left', '7%', 70, 46, 'red', 'stripe'],
+      ['left', '7%', 70, 46, 'pink', 'stripe'],
       ['left', '11%', 140, 34, 'gold', 'star', 'hide-sm'],
       ['left', '17%', 40, 28, 'green', 'dots', 'hide-sm'],
-      ['right', '16%', 60, 30, 'silver', 'dots', 'hide-sm'],
+      ['right', '16%', 60, 30, 'purple', 'dots', 'hide-sm'],
       ['right', '10%', 150, 40, 'red', 'star', 'hide-sm'],
-      ['right', '6%', 90, 48, 'gold', 'stripe']
+      ['right', '6%', 90, 48, 'cyan', 'stripe']
     ]));
 
     if (!reduceMotion) {
@@ -365,7 +370,7 @@
             <div class="progress"><i id="progress"></i></div>
           </div>
         </div>
-        <div class="archive">
+        <div class="archive"${DECKS.length > 1 ? '' : ' hidden'}>
           <div class="archive-head">
             <h3>Previous years’ presentations<span class="orn-inline">${bauble('red', 14, 'stripe')}${bauble('gold', 14, 'star')}${bauble('green', 14, 'dots')}</span></h3>
             <div class="btns">
@@ -523,8 +528,8 @@
       </section>`;
     $('.pg-inner', root).appendChild(ornaments([
       ['right', '13%', 30, 30, 'gold', 'dots', 'hide-sm'],
-      ['right', '7%', 70, 40, 'red', 'star'],
-      ['right', '2%', 20, 28, 'green', 'stripe']
+      ['right', '7%', 70, 40, 'pink', 'star'],
+      ['right', '2%', 20, 28, 'cyan', 'stripe']
     ]));
     const wrap = $('#gSections', root);
     let n = 0;
@@ -664,8 +669,8 @@
 
     $('.songs-inner', root).appendChild(ornaments([
       ['right', '12%', 24, 28, 'green', 'stripe', 'hide-sm'],
-      ['right', '6%', 60, 40, 'gold', 'star'],
-      ['right', '0%', 30, 30, 'red', 'dots']
+      ['right', '6%', 60, 40, 'purple', 'star'],
+      ['right', '0%', 30, 30, 'pink', 'dots']
     ]));
     const list = $('#tracks', root);
     const has = SONGS.length > 0;
